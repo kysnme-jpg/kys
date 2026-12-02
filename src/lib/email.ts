@@ -791,3 +791,54 @@ export async function sendContractEmail(opts: {
     html: baseHtml("Consignment Agreement Ready to Sign", body, opts.storeName),
   });
 }
+
+// ─── Website requests (service bookings, item holds) ─────────────────────────
+
+type SiteRequestEmail = {
+  storeName: string;
+  kind: "SERVICE" | "HOLD";
+  service?: string | null;
+  itemTitle?: string | null;
+  itemUrl?: string | null;
+  when?: string | null;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  note?: string | null;
+  contactBy: string;
+};
+
+const requestRows = (r: SiteRequestEmail) => {
+  const row = (label: string, value?: string | null) =>
+    value ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;width:130px;vertical-align:top">${label}</td><td style="padding:6px 0;color:#111827;font-size:14px">${escHtml(value)}</td></tr>` : "";
+  return `<table width="100%" style="background:#f3f4f6;border-radius:8px;padding:16px;margin:16px 0;border-collapse:collapse">
+    ${row(r.kind === "HOLD" ? "Item" : "Service", r.kind === "HOLD" ? r.itemTitle : r.service)}
+    ${row("Requested time", r.when)}
+    ${row("Name", r.name)}
+    ${row("Email", r.email)}
+    ${row("Phone", r.phone)}
+    ${row("Contact by", r.contactBy)}
+    ${row("Note", r.note)}
+  </table>`;
+};
+
+/** Tell the store a website request came in. */
+export async function sendSiteRequestStoreEmail(to: string, r: SiteRequestEmail & { dashboardUrl: string }): Promise<SendResult> {
+  const what = r.kind === "HOLD" ? `hold request: ${r.itemTitle || "an item"}` : `booking request: ${r.service || "a service"}`;
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.6">A new ${r.kind === "HOLD" ? "hold request" : "booking request"} came in from your website.</p>
+    ${requestRows(r)}
+    ${r.itemUrl ? `<p style="font-size:14px"><a href="${r.itemUrl}" style="color:#6E2C84">View the item on your website</a></p>` : ""}
+    ${nudgeButton(r.dashboardUrl, "Open website requests →")}`;
+  return deliver(to, `New website ${what}`, baseHtml("New website request", body, r.storeName));
+}
+
+/** Confirm to the customer that their request was received. */
+export async function sendSiteRequestConfirmationEmail(to: string, r: SiteRequestEmail & { storePhone?: string | null; storeAddress?: string | null }): Promise<SendResult> {
+  const body = `
+    <p style="color:#374151;font-size:15px;line-height:1.6">Hi ${escHtml(r.name.split(" ")[0] || r.name)},</p>
+    <p style="color:#374151;font-size:15px;line-height:1.6">Thank you! We received your ${r.kind === "HOLD" ? "request to hold this item" : "booking request"}, and we'll be in touch shortly to confirm.</p>
+    ${requestRows(r)}
+    <p style="color:#374151;font-size:14px;line-height:1.6">${[r.storeAddress, r.storePhone].filter(Boolean).map((v) => escHtml(v as string)).join(" · ")}</p>`;
+  return deliver(to, r.kind === "HOLD" ? `We received your hold request — ${r.storeName}` : `We received your booking request — ${r.storeName}`, baseHtml("Request received", body, r.storeName));
+}

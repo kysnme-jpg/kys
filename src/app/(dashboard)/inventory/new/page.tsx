@@ -48,6 +48,7 @@ export default function NewItemPage() {
     sku: "",
     barcode: "",
     costPrice: "",
+    retailPrice: "",
     location: "",
     listedOnline: false,
     expiresAt: "",
@@ -95,6 +96,7 @@ export default function NewItemPage() {
       sku: form.sku.trim() || undefined,
       barcode: form.barcode || undefined,
       costPrice: form.costPrice ? parseFloat(form.costPrice) : undefined,
+      retailPrice: form.retailPrice && parseFloat(form.retailPrice) > 0 ? parseFloat(form.retailPrice) : undefined,
       location: form.location || undefined,
       expiresAt: form.expiresAt || undefined,
     };
@@ -291,6 +293,13 @@ export default function NewItemPage() {
                     />
                   </div>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Retail price — “was” (optional)</label>
+                  <div className="relative"><span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                    <Input type="number" min="0" step="0.01" value={form.retailPrice} onChange={(e) => set("retailPrice", e.target.value)} className="pl-7" placeholder="Original retail price" />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Shown crossed out next to your price on the website{form.retailPrice && form.price && parseFloat(form.retailPrice) > parseFloat(form.price) ? ` — ${Math.round((1 - parseFloat(form.price) / parseFloat(form.retailPrice)) * 100)}% off retail` : ""}.</p>
+                </div>
 
                 {form.type === "CONSIGNED" && (
                   <>
@@ -370,6 +379,7 @@ export default function NewItemPage() {
                     if (result.color) set("color", result.color);
                     if (result.description) set("description", result.description);
                     if (result.suggestedPrice) set("price", String(result.suggestedPrice));
+                    if (result.retailPrice) set("retailPrice", String(result.retailPrice));
                   }}
                   onPhotoUploaded={(url) => set("photoUrls", [...form.photoUrls, url])}
                 />

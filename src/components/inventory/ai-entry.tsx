@@ -14,6 +14,7 @@ interface AIResult {
   color?: string;
   description?: string;
   suggestedPrice?: number;
+  retailPrice?: number | null;
   keywords?: string[];
 }
 

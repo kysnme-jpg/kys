@@ -66,7 +66,7 @@ export default function EditItemPage({ params }: { params: Promise<{ id: string 
           price: item.price != null ? String(item.price) : "", type: item.type || "CONSIGNED",
           consignorId: item.consignorId || "", splitPercent: item.splitPercent != null ? String(item.splitPercent) : "",
           categoryId: item.categoryId || "", sku: item.sku || "", barcode: item.barcode || "",
-          costPrice: item.costPrice != null ? String(item.costPrice) : "", location: item.location || "",
+          costPrice: item.costPrice != null ? String(item.costPrice) : "", retailPrice: item.retailPrice != null ? String(item.retailPrice) : "", location: item.location || "",
           status: item.status || "ACTIVE", listedOnline: !!item.listedOnline,
           expiresAt: item.expiresAt ? String(item.expiresAt).slice(0, 10) : "",
           photoUrls: item.photoUrls || [],
@@ -153,6 +153,7 @@ export default function EditItemPage({ params }: { params: Promise<{ id: string 
       consignorId: form.consignorId || null, categoryId: form.categoryId || null,
       sku: form.sku.trim() || undefined, barcode: form.barcode || "",
       costPrice: form.costPrice === "" ? null : parseFloat(form.costPrice),
+      retailPrice: form.retailPrice === "" ? null : parseFloat(form.retailPrice),
       location: form.location || "", status: form.status, listedOnline: form.listedOnline,
       expiresAt: form.expiresAt || null, photoUrls: form.photoUrls,
     };
@@ -261,6 +262,13 @@ export default function EditItemPage({ params }: { params: Promise<{ id: string 
                     <Input type="number" min="0" step="0.01" value={form.price} onChange={(e) => set("price", e.target.value)} className="pl-7" placeholder="0.00" required />
                   </div>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Retail price — “was” (optional)</label>
+                  <div className="relative"><span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                    <Input type="number" min="0" step="0.01" value={form.retailPrice} onChange={(e) => set("retailPrice", e.target.value)} className="pl-7" placeholder="Original retail price" />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Shown crossed out next to your price on the website{form.retailPrice && form.price && parseFloat(form.retailPrice) > parseFloat(form.price) ? ` — ${Math.round((1 - parseFloat(form.price) / parseFloat(form.retailPrice)) * 100)}% off retail` : ""}.</p>
+                </div>
                 {form.type === "CONSIGNED" && (
                   <>
                     <div>
@@ -357,6 +365,7 @@ export default function EditItemPage({ params }: { params: Promise<{ id: string 
                     if (result.color) set("color", result.color);
                     if (result.description) set("description", result.description);
                     if (result.suggestedPrice) set("price", String(result.suggestedPrice));
+                    if (result.retailPrice) set("retailPrice", String(result.retailPrice));
                   }}
                   onPhotoUploaded={(url) => set("photoUrls", [...form.photoUrls, url])}
                 />

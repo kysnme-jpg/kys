@@ -88,6 +88,9 @@ model Store {
   internalThreads  InternalThread[]
   tags             Tag[]
   notificationSetting NotificationSetting?
+  siteContent      SiteContent?
+  galleryPosts     GalleryPost[]
+  siteRequests     SiteRequest[]
 }
 
 // ─── USERS (store staff) ──────────────────────────────────────────────────────
@@ -223,6 +226,7 @@ model Item {
   status         ItemStatus @default(ACTIVE)
 
   price          Float
+  retailPrice    Float?     // original retail ("was") price, shown crossed out online
   costPrice      Float?
   location       String?    // IN_STORE | STORAGE
   splitPercent   Float?
@@ -876,4 +880,60 @@ model ConsignorMessage {
   createdAt       DateTime  @default(now())
 
   @@index([consignorId, createdAt])
+}
+
+// ─── PUBLIC WEBSITE ───────────────────────────────────────────────────────────
+
+// Everything staff edit on the public website (photos, banner messages, quotes,
+// hours, events, consign lists…), as one JSON document per store. Missing keys
+// fall back to the defaults in src/lib/site-content.ts.
+model SiteContent {
+  id        String   @id @default(cuid())
+  storeId   String   @unique
+  store     Store    @relation(fields: [storeId], references: [id])
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// A photo or video on the website's Gallery page. Staff uploads are PUBLISHED;
+// customer submissions arrive PENDING until approved.
+model GalleryPost {
+  id          String    @id @default(cuid())
+  storeId     String
+  store       Store     @relation(fields: [storeId], references: [id])
+  title       String
+  description String?   @db.Text
+  mediaUrl    String
+  mediaType   String    @default("IMAGE") // IMAGE | VIDEO
+  eventDate   DateTime?
+  status      String    @default("PUBLISHED") // PUBLISHED | PENDING | HIDDEN
+  submittedBy String?
+  createdAt   DateTime  @default(now())
+
+  @@index([storeId, status])
+}
+
+// A request sent from the website: a service booking, or a "hold / ask about
+// this item" request. Staff see these on the Website page.
+model SiteRequest {
+  id          String    @id @default(cuid())
+  storeId     String
+  store       Store     @relation(fields: [storeId], references: [id])
+  kind        String    // SERVICE | HOLD
+  service     String?
+  itemId      String?
+  itemTitle   String?
+  date        DateTime? // requested day (date-only, UTC midnight)
+  time        String?
+  firstName   String
+  lastName    String    @default("")
+  email       String?
+  phone       String?
+  notifyEmail Boolean   @default(true)
+  notifyText  Boolean   @default(false)
+  note        String?   @db.Text
+  status      String    @default("NEW") // NEW | DONE
+  createdAt   DateTime  @default(now())
+
+  @@index([storeId, status, createdAt])
 }

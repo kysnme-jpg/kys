@@ -21,6 +21,9 @@ const PUBLIC_PATHS = [
   "/sip-and-shop", "/api/sip-and-shop", "/welcome", "/api/checkin", "/api/contracts/",
   "/portal", "/api/portal", "/dealer", "/api/dealer",
   "/api/webhooks/shopify", // verifies Shopify's signature itself (fail-closed)
+  // The public website (anyone can browse; its two forms are rate-limited).
+  "/", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/item",
+  "/api/site/subscribe", "/api/site/request", "/robots.txt", "/sitemap.xml",
 ];
 
 // Shared endpoints the portal also calls with its Bearer token. They resolve and

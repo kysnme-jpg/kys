@@ -1,0 +1,506 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal } from "lucide-react";
+import type { SiteContent } from "@/lib/site-content";
+
+type Tab = "photos" | "home" | "hours" | "consign" | "gallery" | "requests";
+const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["gallery", "Gallery"], ["requests", "Requests"]];
+
+interface GalleryPost { id: string; title: string; description: string | null; mediaUrl: string; mediaType: string; eventDate: string | null; status: string; createdAt: string }
+interface SiteRequest { id: string; kind: string; service: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string }
+
+async function upload(file: File, kind: "image" | "video" | "pdf" | "audio"): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("kind", kind);
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "Upload failed");
+  return d.url as string;
+}
+
+const card = "bg-surface border-[1.5px] border-line rounded-[22px] p-5 sm:p-6";
+const h2 = "font-serif text-[24px] text-ink";
+const hint = "text-[14px] text-[var(--muted)]";
+
+/** One photo slot: shows the current photo with Replace / Remove, or an upload button. */
+function PhotoSlot({ label, help, value, onChange, aspect = "4 / 3", flip }: { label: string; help?: string; value: string; onChange: (url: string) => void; aspect?: string; flip?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setBusy(true); setErr("");
+    try { onChange(await upload(f, "image")); } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+    if (input.current) input.current.value = "";
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-[15px] font-semibold text-ink">{label}</p>
+      {help && <p className={hint}>{help}</p>}
+      <div className="relative rounded-2xl overflow-hidden border-[1.5px] border-dashed border-line bg-chip" style={{ aspectRatio: aspect }}>
+        {value ? (
+          <img src={value} alt="" className="absolute inset-0 w-full h-full object-cover" style={flip ? { transform: "scaleX(-1)" } : undefined} />
+        ) : (
+          <button type="button" onClick={() => input.current?.click()} className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--muted)] hover:text-ink">
+            <ImagePlus className="h-8 w-8" /><span className="text-[14px] font-semibold">{busy ? "Uploading…" : "Upload a photo"}</span>
+          </button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      {value && (
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => input.current?.click()} disabled={busy}>{busy ? "Uploading…" : "Replace"}</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => onChange("")}>Remove</Button>
+        </div>
+      )}
+      {err && <p className="text-[14px] text-[var(--danger-ink)]">{err}</p>}
+    </div>
+  );
+}
+
+/** An editable list of short lines (banner messages, consign lists). */
+function LineList({ items, onChange, placeholder, max = 10 }: { items: string[]; onChange: (v: string[]) => void; placeholder: string; max?: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {items.map((t, i) => (
+        <div key={i} className="flex gap-2">
+          <Input value={t} onChange={(e) => onChange(items.map((x, k) => (k === i ? e.target.value : x)))} placeholder={placeholder} />
+          <button type="button" aria-label="Remove line" onClick={() => onChange(items.filter((_, k) => k !== i))} className="h-11 w-11 shrink-0 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+        </div>
+      ))}
+      {items.length < max && (
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...items, ""])} className="self-start"><Plus className="h-4 w-4 mr-1" /> Add a line</Button>
+      )}
+    </div>
+  );
+}
+
+export default function WebsitePage() {
+  const [tab, setTab] = useState<Tab>("photos");
+  const [c, setC] = useState<SiteContent | null>(null);
+  const [canEdit, setCanEdit] = useState(true);
+  const [smsReady, setSmsReady] = useState(false);
+  const [counts, setCounts] = useState({ newRequests: 0, listedItems: 0, subscribers: 0, pendingGallery: 0 });
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    if (t && TABS.some(([k]) => k === t)) setTab(t);
+    fetch("/api/site/content").then((r) => r.json()).then((d) => {
+      if (d.content) setC(d.content);
+      setCanEdit(!!d.canEdit); setSmsReady(!!d.smsConfigured);
+      if (d.counts) setCounts(d.counts);
+    });
+  }, []);
+
+  const update = (patch: Partial<SiteContent>) => { setC((prev) => (prev ? { ...prev, ...patch } : prev)); setDirty(true); setSaved(false); };
+
+  const save = async () => {
+    if (!c) return;
+    setSaving(true); setError("");
+    const res = await fetch("/api/site/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: c }) });
+    const d = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) { setError(d.error || "Couldn't save"); return; }
+    setC(d.content); setDirty(false); setSaved(true);
+  };
+
+  if (!c) return <div className="px-11 pt-9 text-[15px] text-[var(--muted)]">Loading…</div>;
+  const contentTab = tab !== "gallery" && tab !== "requests";
+
+  return (
+    <div className="px-11 pt-9 pb-40 max-[767px]:px-5 max-[767px]:pt-6 max-w-[1100px]">
+      <p className="text-[15px] font-medium text-[var(--muted)] mb-1.5">Your public website</p>
+      <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
+        <h1 className="font-serif text-[40px] sm:text-[52px] leading-none text-ink">Website</h1>
+        <a href="/?site=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-ink text-[var(--panel-ink)] text-[15px] font-semibold">
+          <ExternalLink className="h-4 w-4" /> View website
+        </a>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        {[
+          ["Items online", counts.listedItems, "Tick “List on public online shop” on an item"],
+          ["New requests", counts.newRequests, "Bookings & holds to answer"],
+          ["Email sign-ups", counts.subscribers, "Tagged “Website sign-up”"],
+          ["Text alerts", smsReady ? "On" : "Not set up", smsReady ? "Texts are sent" : "Email only for now"],
+        ].map(([label, value, sub]) => (
+          <div key={label as string} className="rounded-2xl bg-chip px-4 py-3">
+            <p className="text-[13px] text-[var(--muted)]">{label}</p>
+            <p className="text-[24px] font-semibold text-ink leading-tight">{value}</p>
+            <p className="text-[12px] text-[var(--muted)]">{sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {!canEdit && <p className="rounded-2xl bg-chip px-4 py-3 text-[15px] text-ink mb-5">You can view website requests and the gallery. Only an owner or manager can change the website&apos;s content.</p>}
+
+      <div role="tablist" className="flex gap-1 flex-wrap rounded-full bg-chip p-1 mb-6 w-fit max-w-full">
+        {TABS.map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`h-10 px-4 rounded-full text-[15px] font-semibold transition-colors ${tab === k ? "bg-ink text-[var(--panel-ink)]" : "text-[var(--muted)] hover:text-ink"}`}>
+            {label}{k === "requests" && counts.newRequests > 0 ? ` (${counts.newRequests})` : ""}
+          </button>
+        ))}
+      </div>
+
+      {tab === "photos" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Home page photos</h2>
+            <p className={`${hint} mt-1 mb-4`}>The large photo at the top of the home page. Add up to 6 and they take turns (wide, landscape photos look best).</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[...c.heroPhotos, ""].slice(0, 6).map((url, i) => (
+                <PhotoSlot key={i + url} label={`Photo ${i + 1}`} value={url} aspect="16 / 9"
+                  onChange={(u) => { const next = [...c.heroPhotos]; if (u) next[i] = u; else next.splice(i, 1); update({ heroPhotos: next.filter(Boolean) }); }} />
+              ))}
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Shop tiles</h2>
+            <p className={`${hint} mt-1 mb-4`}>The three “Shop the boutique” tiles on the home page (tall, portrait photos look best).</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              {(["women", "men", "accessories"] as const).map((k) => (
+                <PhotoSlot key={k} label={k === "accessories" ? "Shoes & Accessories" : k === "women" ? "Women" : "Men"} aspect="4 / 5" value={c.categoryPhotos[k]}
+                  onChange={(u) => update({ categoryPhotos: { ...c.categoryPhotos, [k]: u } })} />
+              ))}
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>About page</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
+              <div className="flex flex-col gap-2">
+                <PhotoSlot label="Your portrait" help="Shown beside your bio." aspect="4 / 5" value={c.aboutPhoto} flip={c.aboutPhotoFlip} onChange={(u) => update({ aboutPhoto: u })} />
+                {c.aboutPhoto && (
+                  <label className="flex items-center gap-2 text-[15px] text-ink cursor-pointer min-h-11">
+                    <input type="checkbox" className="h-5 w-5" checked={c.aboutPhotoFlip} onChange={(e) => update({ aboutPhotoFlip: e.target.checked })} />
+                    <FlipHorizontal className="h-4 w-4" /> Flip photo (for selfies, so writing reads the right way)
+                  </label>
+                )}
+              </div>
+              <PhotoSlot label="Giving back photo" help="A makeover or community event." aspect="4 / 3" value={c.givingBackPhoto} onChange={(u) => update({ givingBackPhoto: u })} />
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Email sign-up pop-up</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
+              <PhotoSlot label="Pop-up photo" help="Shown beside the sign-up box on larger screens." aspect="3 / 4" value={c.popup.photo} onChange={(u) => update({ popup: { ...c.popup, photo: u } })} />
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === "home" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Scrolling sales banner</h2>
+            <p className={`${hint} mt-1 mb-4`}>The messages that scroll across the top of every page — sales, events, news.</p>
+            <LineList items={c.ticker} onChange={(v) => update({ ticker: v })} placeholder="e.g. 30% off all coats this weekend" />
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Style quotes</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown one at a time in script lettering over the home page photo. Keep them short.</p>
+            <div className="flex flex-col gap-3">
+              {c.quotes.map((q, i) => (
+                <div key={i} className="flex gap-2 flex-wrap sm:flex-nowrap">
+                  <Input value={q.text} onChange={(e) => update({ quotes: c.quotes.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)) })} placeholder="Quote" />
+                  <Input value={q.by} onChange={(e) => update({ quotes: c.quotes.map((x, k) => (k === i ? { ...x, by: e.target.value } : x)) })} placeholder="Who said it (optional)" className="sm:max-w-[220px]" />
+                  <button type="button" aria-label="Remove quote" onClick={() => update({ quotes: c.quotes.filter((_, k) => k !== i) })} className="h-11 w-11 shrink-0 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              ))}
+              {c.quotes.length < 12 && <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ quotes: [...c.quotes, { text: "", by: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a quote</Button>}
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Background music</h2>
+            <p className={`${hint} mt-1 mb-4`}>Optional. Visitors see a “Play music” button (browsers never let music start on its own). Use a track you have the rights to play for your business — for example royalty-free music.</p>
+            <MediaField kind="audio" accept="audio/mpeg,audio/mp4,.mp3,.m4a" icon={<Music className="h-4 w-4" />} label="Upload music (MP3)" value={c.musicUrl} onChange={(u) => update({ musicUrl: u })}
+              preview={(u) => <audio src={u} controls className="w-full max-w-md" />} />
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Google reviews badge</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown on the home page. Update the numbers now and then; leave the rating blank to hide the badge.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-[140px_160px_1fr] gap-3">
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Rating<Input value={c.google.rating} onChange={(e) => update({ google: { ...c.google, rating: e.target.value } })} placeholder="4.9" /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Number of reviews<Input value={c.google.reviewCount} onChange={(e) => update({ google: { ...c.google, reviewCount: e.target.value } })} placeholder="128" /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)] col-span-2 sm:col-span-1">Link to your reviews<Input value={c.google.url} onChange={(e) => update({ google: { ...c.google, url: e.target.value } })} placeholder="https://…" /></label>
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Email sign-up pop-up</h2>
+            <label className="flex items-center gap-3 text-[15px] text-ink mt-3 cursor-pointer min-h-11">
+              <input type="checkbox" className="h-5 w-5" checked={c.popup.enabled} onChange={(e) => update({ popup: { ...c.popup, enabled: e.target.checked } })} />
+              Show the pop-up to new visitors (once a month, a few seconds after they arrive)
+            </label>
+            <div className="grid grid-cols-1 gap-3 mt-3">
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Headline (script lettering)<Input value={c.popup.headline} onChange={(e) => update({ popup: { ...c.popup, headline: e.target.value } })} /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Offer / message<Input value={c.popup.offer} onChange={(e) => update({ popup: { ...c.popup, offer: e.target.value } })} placeholder="e.g. Join for first look at new arrivals and 10% off your next visit" /></label>
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Social links</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+              {(["instagram", "facebook", "tiktok"] as const).map((k) => (
+                <label key={k} className="flex flex-col gap-1 text-[14px] text-[var(--muted)] capitalize">{k === "tiktok" ? "TikTok" : k}
+                  <Input value={c.social[k]} onChange={(e) => update({ social: { ...c.social, [k]: e.target.value } })} placeholder="https://…" />
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === "hours" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Hours</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown in the footer and on the About, Events and Services pages.</p>
+            <div className="flex flex-col gap-2">
+              {c.hours.map((h, i) => (
+                <div key={i} className="flex gap-2">
+                  <Input value={h.days} onChange={(e) => update({ hours: c.hours.map((x, k) => (k === i ? { ...x, days: e.target.value } : x)) })} placeholder="Days" />
+                  <Input value={h.hours} onChange={(e) => update({ hours: c.hours.map((x, k) => (k === i ? { ...x, hours: e.target.value } : x)) })} placeholder="Hours" />
+                  <button type="button" aria-label="Remove line" onClick={() => update({ hours: c.hours.filter((_, k) => k !== i) })} className="h-11 w-11 shrink-0 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              ))}
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ hours: [...c.hours, { days: "", hours: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a line</Button>
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Events</h2>
+            <p className={`${hint} mt-1 mb-4`}>Pop-ups, fashion shows, Sip &amp; Shop nights. Past events drop off the website on their own.</p>
+            <div className="flex flex-col gap-3">
+              {c.events.map((e, i) => (
+                <div key={i} className="grid grid-cols-2 sm:grid-cols-[150px_1fr_140px_1fr_44px] gap-2 items-center">
+                  <Input type="date" value={e.date} onChange={(ev) => update({ events: c.events.map((x, k) => (k === i ? { ...x, date: ev.target.value } : x)) })} aria-label="Date" />
+                  <Input value={e.title} onChange={(ev) => update({ events: c.events.map((x, k) => (k === i ? { ...x, title: ev.target.value } : x)) })} placeholder="Event name" />
+                  <Input value={e.time} onChange={(ev) => update({ events: c.events.map((x, k) => (k === i ? { ...x, time: ev.target.value } : x)) })} placeholder="Time" />
+                  <Input value={e.location} onChange={(ev) => update({ events: c.events.map((x, k) => (k === i ? { ...x, location: ev.target.value } : x)) })} placeholder="Location" />
+                  <button type="button" aria-label="Remove event" onClick={() => update({ events: c.events.filter((_, k) => k !== i) })} className="h-11 w-11 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              ))}
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ events: [...c.events, { date: "", title: "", time: "", location: "7214 Harford Road" }] })}><Plus className="h-4 w-4 mr-1" /> Add an event</Button>
+              <p className={hint}>An event needs a date and a name to show on the website.</p>
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Text me new requests</h2>
+            <p className={`${hint} mt-1 mb-4`}>
+              Booking and hold requests are always emailed to your notification address. Add a mobile number to also get a text
+              {smsReady ? "." : " — texts start once text messaging is set up (see the Admin Guide)."}
+            </p>
+            <Input value={c.alertPhone} onChange={(e) => update({ alertPhone: e.target.value })} placeholder="Mobile number" type="tel" className="max-w-xs" />
+          </section>
+        </div>
+      )}
+
+      {tab === "consign" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Consignment agreement</h2>
+            <p className={`${hint} mt-1 mb-4`}>Upload your agreement as a PDF. The Consign page shows a “Download the agreement” button.</p>
+            <MediaField kind="pdf" accept="application/pdf" icon={<FileText className="h-4 w-4" />} label="Upload agreement (PDF)" value={c.agreementUrl} onChange={(u) => update({ agreementUrl: u })}
+              preview={(u) => <a href={u} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold underline">Open the current agreement</a>} />
+          </section>
+          <section className={card}>
+            <h2 className={h2}>What we take</h2>
+            <div className="mt-3"><LineList items={c.consignTake} onChange={(v) => update({ consignTake: v })} placeholder="e.g. Designer handbags" max={20} /></div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>What we don&apos;t take</h2>
+            <div className="mt-3"><LineList items={c.consignDontTake} onChange={(v) => update({ consignDontTake: v })} placeholder="e.g. Items with stains or odors" max={20} /></div>
+          </section>
+        </div>
+      )}
+
+      {tab === "gallery" && <GalleryTab />}
+      {tab === "requests" && <RequestsTab onCount={(n) => setCounts((x) => ({ ...x, newRequests: n }))} />}
+
+      {contentTab && canEdit && (
+        <div className="fixed bottom-[112px] left-1/2 -translate-x-1/2 z-30 max-[767px]:bottom-[84px]">
+          <div className="flex items-center gap-3 bg-surface border-[1.5px] border-line rounded-full pl-5 pr-2 py-2 shadow-[0_8px_24px_rgba(60,40,20,.14)]">
+            <span className="text-[14px] text-[var(--muted)] whitespace-nowrap">
+              {error ? <span className="text-[var(--danger-ink)]">{error}</span> : saved ? <span className="inline-flex items-center gap-1 text-[var(--ok-ink)]"><CheckCircle2 className="h-4 w-4" /> Saved — live on the website</span> : dirty ? "Unsaved changes" : "All changes saved"}
+            </span>
+            <Button onClick={save} disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MediaField({ kind, accept, icon, label, value, onChange, preview }: { kind: "audio" | "pdf" | "video"; accept: string; icon: React.ReactNode; label: string; value: string; onChange: (u: string) => void; preview: (u: string) => React.ReactNode }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setBusy(true); setErr("");
+    try { onChange(await upload(f, kind)); } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+    if (input.current) input.current.value = "";
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      {value && preview(value)}
+      <div className="flex gap-2 flex-wrap">
+        <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={busy}>{icon}<span className="ml-2">{busy ? "Uploading…" : value ? "Replace" : label}</span></Button>
+        {value && <Button type="button" variant="outline" onClick={() => onChange("")}>Remove</Button>}
+      </div>
+      <input ref={input} type="file" accept={accept} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      {err && <p className="text-[14px] text-[var(--danger-ink)]">{err}</p>}
+    </div>
+  );
+}
+
+function GalleryTab() {
+  const [posts, setPosts] = useState<GalleryPost[] | null>(null);
+  const [form, setForm] = useState({ title: "", description: "", eventDate: "", mediaUrl: "", mediaType: "IMAGE" as "IMAGE" | "VIDEO" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const load = () => fetch("/api/site/gallery").then((r) => r.json()).then((d) => setPosts(d.posts || []));
+  useEffect(() => { load(); }, []);
+
+  const pick = async (f?: File) => {
+    if (!f) return;
+    const isVideo = f.type.startsWith("video/");
+    setBusy(true); setErr("");
+    try { setForm((x) => ({ ...x, mediaUrl: "", mediaType: isVideo ? "VIDEO" : "IMAGE" })); const url = await upload(f, isVideo ? "video" : "image"); setForm((x) => ({ ...x, mediaUrl: url, mediaType: isVideo ? "VIDEO" : "IMAGE" })); }
+    catch (e: any) { setErr(e.message); }
+    setBusy(false);
+    if (input.current) input.current.value = "";
+  };
+  const add = async () => {
+    setBusy(true); setErr("");
+    const res = await fetch("/api/site/gallery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    const d = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) { setErr(d.error || "Couldn't add it"); return; }
+    setForm({ title: "", description: "", eventDate: "", mediaUrl: "", mediaType: "IMAGE" });
+    load();
+  };
+  const setStatus = async (id: string, status: string) => { await fetch(`/api/site/gallery/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }); load(); };
+  const remove = async (p: GalleryPost) => { if (!confirm(`Remove “${p.title}” from the gallery?`)) return; await fetch(`/api/site/gallery/${p.id}`, { method: "DELETE" }); load(); };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className={card}>
+        <h2 className={h2}>Add to the gallery</h2>
+        <p className={`${hint} mt-1 mb-4`}>Photos (JPEG/PNG, up to 10 MB) or short videos (MP4/MOV, up to 100 MB) from events, fashion shows and makeovers. It goes live as soon as you add it.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-[260px_1fr] gap-5">
+          <div className="relative rounded-2xl overflow-hidden border-[1.5px] border-dashed border-line bg-chip aspect-square">
+            {form.mediaUrl ? (
+              form.mediaType === "VIDEO" ? <video src={form.mediaUrl} controls className="absolute inset-0 w-full h-full object-cover bg-black" /> : <img src={form.mediaUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            ) : (
+              <button type="button" onClick={() => input.current?.click()} className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--muted)] hover:text-ink">
+                <span className="flex gap-2"><ImagePlus className="h-7 w-7" /><Film className="h-7 w-7" /></span>
+                <span className="text-[14px] font-semibold">{busy ? "Uploading…" : "Upload a photo or video"}</span>
+              </button>
+            )}
+            <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+          </div>
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Title<Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Spring Fashion Show 2026" /></label>
+            <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Description (optional)
+              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} maxLength={1000} className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" />
+            </label>
+            <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Date (optional)<Input type="date" value={form.eventDate} onChange={(e) => setForm({ ...form, eventDate: e.target.value })} className="max-w-[200px]" /></label>
+            <div className="flex gap-2 flex-wrap">
+              <Button type="button" onClick={add} disabled={busy || !form.mediaUrl || !form.title.trim()}>{busy ? "Working…" : "Add to gallery"}</Button>
+              {form.mediaUrl && <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={busy}>Choose a different file</Button>}
+            </div>
+            {err && <p className="text-[14px] text-[var(--danger-ink)]">{err}</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className={h2}>On the gallery ({posts?.filter((p) => p.status === "PUBLISHED").length ?? 0})</h2>
+        {!posts ? <p className={hint}>Loading…</p> : posts.length === 0 ? <p className={`${hint} mt-2`}>Nothing yet — add your first photo above.</p> : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
+            {posts.map((p) => (
+              <div key={p.id} className={`rounded-2xl border-[1.5px] border-line overflow-hidden ${p.status !== "PUBLISHED" ? "opacity-60" : ""}`}>
+                <div className="aspect-square bg-chip relative">
+                  {p.mediaType === "VIDEO" ? <video src={`${p.mediaUrl}#t=0.5`} muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover" /> : <img src={p.mediaUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                  {p.status === "PENDING" && <span className="absolute top-2 left-2 bg-accent text-[var(--accent-ink)] text-[12px] font-bold rounded-full px-2 py-0.5">Needs approval</span>}
+                  {p.status === "HIDDEN" && <span className="absolute top-2 left-2 bg-ink text-[var(--panel-ink)] text-[12px] font-bold rounded-full px-2 py-0.5">Hidden</span>}
+                </div>
+                <div className="p-3">
+                  <p className="text-[15px] font-semibold text-ink truncate">{p.title}</p>
+                  {p.eventDate && <p className="text-[13px] text-[var(--muted)]">{new Date(p.eventDate).toLocaleDateString("en-US", { timeZone: "UTC" })}</p>}
+                  <div className="flex gap-1 mt-2">
+                    {p.status === "PUBLISHED" ? (
+                      <button type="button" onClick={() => setStatus(p.id, "HIDDEN")} className="h-9 px-3 rounded-full hover:bg-chip text-[13px] font-semibold inline-flex items-center gap-1"><EyeOff className="h-4 w-4" /> Hide</button>
+                    ) : (
+                      <button type="button" onClick={() => setStatus(p.id, "PUBLISHED")} className="h-9 px-3 rounded-full hover:bg-chip text-[13px] font-semibold inline-flex items-center gap-1"><Eye className="h-4 w-4" /> {p.status === "PENDING" ? "Approve" : "Show"}</button>
+                    )}
+                    <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.title}`} className="h-9 w-9 rounded-full hover:bg-chip grid place-items-center text-[var(--danger-ink)] ml-auto"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function RequestsTab({ onCount }: { onCount: (n: number) => void }) {
+  const [list, setList] = useState<SiteRequest[] | null>(null);
+  const [show, setShow] = useState<"NEW" | "DONE">("NEW");
+  const load = () => fetch("/api/site/requests").then((r) => r.json()).then((d) => { setList(d.requests || []); onCount((d.requests || []).filter((r: SiteRequest) => r.status === "NEW").length); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);
+  const mark = async (id: string, status: "NEW" | "DONE") => { await fetch(`/api/site/requests/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }); load(); };
+  const rows = (list || []).filter((r) => r.status === show);
+
+  return (
+    <section className={card}>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h2 className={h2}>Website requests</h2>
+        <div className="inline-flex rounded-full bg-chip p-1">
+          {(["NEW", "DONE"] as const).map((s) => (
+            <button key={s} onClick={() => setShow(s)} className={`h-9 px-4 rounded-full text-[14px] font-semibold ${show === s ? "bg-ink text-[var(--panel-ink)]" : "text-[var(--muted)]"}`}>{s === "NEW" ? "To answer" : "Handled"}</button>
+          ))}
+        </div>
+      </div>
+      <p className={`${hint} mt-1 mb-4`}>Bookings from the Services page and “hold this item” requests from item pages. Each one is also emailed to you.</p>
+      {!list ? <p className={hint}>Loading…</p> : rows.length === 0 ? <p className={hint}>{show === "NEW" ? "No new requests." : "Nothing handled yet."}</p> : (
+        <div className="flex flex-col divide-y divide-[var(--line-soft)]">
+          {rows.map((r) => (
+            <div key={r.id} className="py-4 flex gap-4 flex-wrap items-start">
+              <div className="flex-1 min-w-[240px]">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-accent">{r.kind === "HOLD" ? "Hold request" : r.service}</p>
+                <p className="text-[17px] font-semibold text-ink">{r.firstName} {r.lastName}{r.kind === "HOLD" && r.itemTitle ? <span className="font-normal"> · {r.itemId ? <a href={`/item/${r.itemId}`} target="_blank" rel="noopener noreferrer" className="underline">{r.itemTitle}</a> : r.itemTitle}</span> : null}</p>
+                {(r.date || r.time) && <p className="text-[15px] text-ink">Requested: {r.date ? new Date(r.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) : ""}{r.time ? ` at ${r.time}` : ""}</p>}
+                <p className="text-[15px] text-ink">
+                  {r.email && <a href={`mailto:${r.email}`} className="underline">{r.email}</a>}
+                  {r.email && r.phone ? " · " : ""}
+                  {r.phone && <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="underline">{r.phone}</a>}
+                </p>
+                <p className="text-[13px] text-[var(--muted)]">Wants updates by {[r.notifyEmail && "email", r.notifyText && "text"].filter(Boolean).join(" & ") || "—"} · sent {new Date(r.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
+                {r.note && <p className="text-[15px] text-ink mt-1 whitespace-pre-line bg-chip rounded-xl px-3 py-2">{r.note}</p>}
+              </div>
+              {r.status === "NEW" ? (
+                <Button size="sm" onClick={() => mark(r.id, "DONE")}><CheckCircle2 className="h-4 w-4 mr-1" /> Mark handled</Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => mark(r.id, "NEW")}><RotateCcw className="h-4 w-4 mr-1" /> Reopen</Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

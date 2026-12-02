@@ -54,6 +54,7 @@ Fields
 - color: the color name a fashion listing would use (black, camel, ivory, burgundy, champagne, multi).
 - description: 2 to 4 sentences of listing copy for the online shop: what the piece is, its materials and construction, notable details, and its condition. No prices, no authenticity claims, no hype words ("stunning", "must-have").
 - suggestedPrice: a conservative resale price in US dollars for a consignment boutique. Pre-owned designer pieces usually sell for roughly 25 to 50 percent of retail depending on brand, condition, and demand; contemporary and mall brands sell for less.
+- retailPrice: the original retail price new, in US dollars, only when you know it with reasonable confidence (from the research notes, or a well-known current style); otherwise null. Never guess a retail price for an unidentified item.
 - keywords: 3 to 6 search terms a shopper would type.`;
 
 const LOOKUP_PROMPT = `You help an upscale women's consignment boutique identify items at intake. Staff send a photo; your notes will be used to write the listing.
@@ -160,6 +161,7 @@ const ItemDraft = z.object({
   material: z.string().nullable().describe("Primary material, hedged with 'appears to be' when a judgment call; null if unclear"),
   description: z.string().describe("2-4 sentences of listing copy in resale-industry terms"),
   suggestedPrice: z.number().describe("Conservative consignment resale price in USD"),
+  retailPrice: z.number().nullable().describe("Original retail price new in USD when known with reasonable confidence, else null"),
   keywords: z.array(z.string()).describe("3-6 shopper search terms"),
 });
 
@@ -257,6 +259,8 @@ export async function POST(req: NextRequest) {
       title: fitTitle(draft.title, 60),
       category: oneOf(draft.category, CATEGORIES, "Other"),
       condition: oneOf(draft.condition, CONDITIONS, "Good"),
+      // A retail price only helps when it is above what we are asking.
+      retailPrice: draft.retailPrice && draft.retailPrice > draft.suggestedPrice ? Math.round(draft.retailPrice) : null,
     };
     return NextResponse.json({
       result,

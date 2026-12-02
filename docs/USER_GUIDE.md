@@ -169,6 +169,9 @@ them pre-selected).
      your choice. If the search finds nothing, the details come from the photo
      alone and the screen says so. The same checkbox appears in the AI Item
      Entry box on Add Item and Edit.
+   - **Retail price — “was”** (filled in by the AI when it knows it) shows crossed
+     out next to your price on the website. Tick **Show on website** to put the
+     item online as you save it — the tick stays on for the next item.
 4. **Glance and adjust** (mainly the price), then **Save & next item** — it saves
    to that consignor and instantly resets for the next piece.
 5. Everything you add shows in **Added this session** with a **Print KYS tag**
@@ -216,6 +219,8 @@ consignor sees the same line in their portal.
   authentication on 3 pieces → $3.34, $3.33, $3.33).
 - A charge can be more than the consignor's share of the sale; their balance
   simply goes down by the difference.
+The full editor also has **Retail price — “was” (optional)** under the price: the
+original retail price, shown crossed out on the website (see §9).
 
 ### Splitting a set into pieces
 For a set that can sell piece by piece (for example five pieces of jewelry at
@@ -583,11 +588,85 @@ Next to **Items** and **Contracts** there's a **Time Card** tab (also reachable 
 
 ---
 
-## 9. Online shop
+## 9. Your public website
 
-Your public storefront is at **your site `/shop`** — no login needed; this is
-what customers see. Any item marked **"List on public online shop"** appears
-there automatically. Share that link on social media or your website.
+The store's website — home page, shop, item pages, About, Services, Consign,
+Events, Gallery and Policies — runs on this same system, in the pink, purple and
+gold Classic Consigns look with twinkling sparkles. Open it any time from
+**More → Website → View website**. (When you're signed in, going to the site's
+main address takes you to your dashboard; **View website** shows the public site.
+Staff sign in at **/login**; the website footer also has a **Staff login** link.)
+
+### Getting items on the website
+- Tick **List on public online shop** on an item (full editor), or **Show on
+  website** in **Quick Intake** (it stays ticked for the next item). Only active
+  items show; when an item sells it disappears from the website by itself, and
+  its page says it has found a new home.
+- Give it a **category under Women or Men** — e.g. *Women's Dresses*, *Men's
+  Suits* — so it appears in the right section of the shop. *Women's Accessories*,
+  *Women's Fine Jewelry*, *Women's Shoes & Boots* and *Men's Shoes & Accessories*
+  also make up the **Shoes & Accessories** section.
+- **Retail price — “was” (optional):** the original retail price. The website
+  shows it crossed out next to your price, with a badge like *“78% off retail”*.
+  The AI fills it in when it knows the item's retail price (more often with
+  **Look it up online**).
+- Add up to 6 photos — visitors click or swipe through them on the item page.
+- Visitors can sort by newest, price or **biggest savings**, filter by size, and
+  search by brand or item.
+
+### The Website page (More → Website)
+Owners and managers edit everything here; changes go live when you click
+**Save changes** (the bar at the bottom of the screen).
+- **Photos:** upload the home page photo(s) (up to 6 — they take turns), the three
+  **Shop the boutique** tiles (Women, Men, Shoes & Accessories), your **portrait**
+  for the About page (tick **Flip photo** for a selfie so writing reads the right
+  way), a **giving back** photo, and the sign-up pop-up photo. Click **Replace** or
+  **Remove** to change one.
+- **Home page:** the **scrolling sales banner** messages, the **style quotes** that
+  fade in and out over the home photo (with who said them), optional **background
+  music** (an MP3 you're allowed to play for your business — visitors press
+  “Play music”; it never starts on its own), the **Google reviews badge** (update
+  the rating and count now and then), the **email sign-up pop-up** (on/off, headline
+  and offer) and your **social links**.
+- **Hours & events:** the hours shown across the site, your **events** (date, name,
+  time, place — past events drop off on their own), and the mobile number that
+  should get a **text for every new request**.
+- **Consign page:** upload your **consignment agreement (PDF)** — visitors get a
+  *Download the agreement* button — and edit the **What we take / What we don't take**
+  lists.
+- **Gallery:** upload a **photo or short video** (up to 100 MB) with a title,
+  description and date; it appears on the Gallery page right away, newest first.
+  **Hide** takes it off the website without deleting it; the trash can deletes it.
+- **Requests:** see below.
+
+### Requests from the website
+- **Services → Book an appointment:** visitors choose a service (styling,
+  wardrobe for shoots & shows, Sip & Shop party, ensemble rental, layaway,
+  vending), a preferred day and time, and how they want their confirmation —
+  **email, text or both**. Consignment drop-offs still use the Saturday booking
+  page (**/book**), which the website links to.
+- **Item page → Request a hold:** visitors ask you to hold an item or ask a
+  question about it.
+- Each request is **emailed to you** (Settings → Notifications address) and, once
+  text messages are set up, **texted** to the number on the Website page. The
+  customer gets a confirmation by the way they chose.
+- On the Website page → **Requests**, call or email them back, then click
+  **Mark handled**. **Handled** shows past ones (**Reopen** puts one back).
+
+### Email sign-ups
+Visitors join your list from the home page or the pop-up (shown once a month to
+new visitors, with a *No thanks* option). Each person becomes a customer tagged
+**Website sign-up** (and **Website texts** if they also want texts), so you can
+reach them with **Email blast** or the content feed by choosing that tag. The
+Website page shows how many have signed up.
+
+### Policies
+The **Policies** page covers *all online sales are final*, free shipping over
+$100, layaway, payment methods and a **privacy policy**. Read it over and tell us
+if anything should change.
+
+> Online checkout (paying by card on the website through Clover) is the next
+> phase; for now visitors request a hold and you arrange payment and pickup.
 
 ---
 

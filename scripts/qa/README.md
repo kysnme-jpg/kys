@@ -38,5 +38,14 @@ after a sale, manual and bulk "sold", shared across split pieces, and the rules)
 store-owned sales with consignor names, refunds flagged and left out of the
 total, other days, and sign-in).
 
+`10-website.mjs` checks the public website: every page loads without a login,
+staff are sent to the dashboard (and `/?site=1` previews), the Website manager
+saves content that appears live (unsafe links dropped), uploads (photo, video,
+PDF; video byte ranges), the shop by category with retail/savings, search and
+sort, item pages (unlisted 404, sold), email sign-ups (tags, duplicates, spam
+trap), booking and hold requests (validation, emails, handled), the gallery, and
+the spam limit. Needs `EMAIL_DRY_RUN=1`, and a freshly started app (the spam limit
+remembers earlier runs).
+
 Set `QA_BASE_URL` to use a different port. Every script prints `PASS`/`FAIL`
 lines and a summary; `05` is informational (it reports, it does not assert).

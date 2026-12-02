@@ -92,9 +92,16 @@ Set these on the **app service → Variables** tab. Required unless noted.
 | `CRON_SECRET` | _Optional._ Secret that protects `/api/cron/reminders` for the daily layaway/return reminder runner. |
 | `SHOPIFY_WEBHOOK_SECRET` | _Optional._ Verifies Shopify webhooks. |
 | `RESET_TOKEN` | _Optional/temporary._ Enables the `/reset` password-reset page while set. Remove when not in use. |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | _Optional._ Turns on text messages for the public website (booking/hold confirmations to customers, new-request alerts to the store). See **Twilio (text messages)** below. |
+| `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID` | _Optional._ The sender for those texts: your Twilio number (`+14435550123`) or a Messaging Service. Texts stay off until one of these and the two above are set. |
+| `SMS_DRY_RUN` | _QA only._ `1` records texts as sent without sending (`EMAIL_DRY_RUN=1` does the same for texts and emails). |
 
 A volume at a mount path (Railway sets `RAILWAY_VOLUME_MOUNT_PATH`) stores
-photos under `<mount>/uploads`. `UPLOAD_DIR` can override the location.
+photos under `<mount>/uploads`. `UPLOAD_DIR` can override the location. The
+same volume holds the website's uploads: gallery videos (up to 100 MB each),
+the consignment agreement PDF and background music — keep an eye on the
+volume's size if you post many videos. (`next.config.ts` raises the request
+size limit to 120 MB so video uploads aren't cut off.)
 
 ---
 
@@ -359,6 +366,69 @@ customers can't reach the staff dashboard.
 3. The workflow `.github/workflows/reminders.yml` runs daily (14:00 UTC) and can
    be run manually from the **Actions** tab (Run workflow). It no-ops if the
    secrets aren't set.
+
+### Public website (`/`, `/shop`, `/about`, …)
+The store's public website is part of the platform: visitors see it at the
+site's root address, staff sign in at **`/login`** (signed-in staff who open `/`
+are sent to their dashboard; **`/?site=1`** previews the website). Pages: home,
+`/shop` (by department/category, search, sizes, sort), `/item/<id>`, `/about`,
+`/services`, `/consign`, `/events`, `/gallery`, `/policies`, plus `/robots.txt`
+and `/sitemap.xml`. Everything editable lives on the dashboard's **Website**
+page (More → Website), stored per store in the `SiteContent` table; gallery posts
+are `GalleryPost`, website booking/hold requests are `SiteRequest`.
+
+- **What appears in the shop:** active items with **List on public online shop**
+  ticked. Items need a category under **Women** or **Men** to appear in those
+  departments; the `website` migration (and new-store setup) created the
+  departments and their categories (“Women's Suits”, “Men's Shirts”, …). The
+  optional **Retail price** on an item (`retailPrice`) shows crossed out next to
+  the price, with a “% off retail” badge.
+- **Forms:** the email sign-up (`/api/site/subscribe`) adds/matches a customer and
+  tags them **Website sign-up** (plus **Website texts** if they opted in), so Email
+  blast and the content feed can target them. Booking and hold requests
+  (`/api/site/request`) are saved, emailed to the store's notification address
+  (Settings → Notifications), texted to the Website page's “text me” number when
+  texts are set up, and confirmed to the customer by email and/or text. Both forms
+  have a hidden spam trap and a per-visitor limit (8 sign-ups / 10 requests an
+  hour, per server).
+- **Images and fonts** are served by the app itself (`/api/photos/…`, bundled
+  fonts), so the site has no outside dependencies.
+
+### Putting the website on classicconsigns.com
+The domain is registered and its DNS is managed at **VBS (vbshosting.com)**,
+which also hosts the store's email. Only the website records change; **leave the
+MX (mail) records alone** so email keeps working.
+
+1. In **Railway → the app service → Settings → Networking → Custom Domain**, add
+   `www.classicconsigns.com`. Railway shows a **CNAME** target (and sometimes a
+   TXT verification record).
+2. In the **VBS control panel** (Domains → classicconsigns.com → DNS / zone editor —
+   or ask VBS support), add a **CNAME** record: host **`www`** → the Railway
+   target. Add Railway's TXT record too if it showed one.
+3. Ask VBS to **forward/redirect `classicconsigns.com` → `https://www.classicconsigns.com`**
+   (most DNS hosts can't point a bare domain at a CNAME target; a redirect
+   avoids that). Don't change the MX records.
+4. Wait for Railway to show the domain as active (DNS can take up to a few hours;
+   Railway issues the HTTPS certificate automatically).
+5. Set **`NEXTAUTH_URL=https://www.classicconsigns.com`** in Railway and redeploy,
+   so sign-in and the links in emails use the new address. The old
+   `…up.railway.app` address keeps working.
+6. Update the **Website** button on the Google Business Profile to the new address.
+
+### Twilio (text messages)
+Texts for the website (customer confirmations and the store's new-request
+alerts) go through Twilio. Without the `TWILIO_*` variables, texts are simply
+skipped and everything still goes by email.
+1. Create a Twilio account and buy a local phone number.
+2. US texting from a regular number requires **A2P 10DLC registration** (Twilio →
+   Messaging → Regulatory compliance): register the business and a campaign for
+   “customer care / appointment confirmations”. Approval usually takes a few days.
+3. In Railway set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
+   `TWILIO_FROM_NUMBER` (or `TWILIO_MESSAGING_SERVICE_SID`), then redeploy. The
+   Website page's “Text alerts” box changes from “Not set up” to “On”.
+4. On the Website page → **Hours & events**, enter the mobile number that should
+   get a text for every new request.
+Customers can reply **STOP** to opt out (Twilio handles this automatically).
 
 ## 7. Integrations
 

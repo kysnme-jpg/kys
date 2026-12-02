@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ensureWebsiteCategories } from "@/lib/site";
 import bcrypt from "bcryptjs";
 
 export const runtime = "nodejs";
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
       ],
     });
   });
+
+  // The website's Women/Men shop categories.
+  const created = await db.store.findFirst({ where: { slug }, select: { id: true } });
+  if (created) await ensureWebsiteCategories(created.id);
 
   return NextResponse.json({ ok: true });
 }

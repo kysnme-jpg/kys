@@ -20,7 +20,7 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-const EMPTY = { title: "", brand: "", size: "", color: "", condition: "Good", description: "", price: "" };
+const EMPTY = { title: "", brand: "", size: "", color: "", condition: "Good", description: "", price: "", retailPrice: "" };
 
 export default function IntakePage() {
   const router = useRouter();
@@ -40,6 +40,10 @@ export default function IntakePage() {
   const [lookupSources, setLookupSources] = useState<{ title: string; url: string }[]>([]);
   useEffect(() => { try { setLookupOnline(localStorage.getItem("intake.lookupOnline") === "1"); } catch {} }, []);
   const toggleLookup = (on: boolean) => { setLookupOnline(on); try { localStorage.setItem("intake.lookupOnline", on ? "1" : "0"); } catch {} };
+  // "Show on the website" — remembered like the look-up option.
+  const [listOnline, setListOnline] = useState(false);
+  useEffect(() => { try { setListOnline(localStorage.getItem("intake.listOnline") === "1"); } catch {} }, []);
+  const toggleListOnline = (on: boolean) => { setListOnline(on); try { localStorage.setItem("intake.listOnline", on ? "1" : "0"); } catch {} };
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState<any[]>([]);
 
@@ -113,6 +117,7 @@ export default function IntakePage() {
           condition: CONDITIONS.includes(r.condition) ? r.condition : "Good",
           description: r.description || "",
           price: r.suggestedPrice != null ? String(r.suggestedPrice) : "",
+          retailPrice: r.retailPrice != null && r.retailPrice > 0 ? String(r.retailPrice) : "",
         }));
         if (data.lookup?.sources?.length) setLookupSources(data.lookup.sources);
         if (data.lookup?.failed) setAiNote("The online lookup didn't find anything to go on, so these details are from the photo alone.");
@@ -146,6 +151,8 @@ export default function IntakePage() {
       condition: draft.condition || undefined,
       description: draft.description || undefined,
       price: parseFloat(draft.price),
+      retailPrice: draft.retailPrice && parseFloat(draft.retailPrice) > 0 ? parseFloat(draft.retailPrice) : undefined,
+      listedOnline: listOnline,
       type: "CONSIGNED",
       consignorId: consignorId || undefined,
       splitPercent: split ? parseFloat(split) : undefined,
@@ -290,6 +297,21 @@ export default function IntakePage() {
                   </div>
                 )}
 
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div>
+                    <label className="block text-[13px] font-medium text-[var(--muted)] mb-1">Retail price — “was” (optional)</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-[17px]">$</span>
+                      <input type="number" min="0" step="0.01" value={draft.retailPrice} onChange={(e) => setD("retailPrice", e.target.value)} placeholder="Original retail"
+                        className="w-full h-12 rounded-xl border-[1.5px] border-line bg-paper pl-7 pr-3 text-[17px] text-ink focus:outline-none focus:border-accent" />
+                    </div>
+                    <p className="text-[12px] text-[var(--muted)] mt-1">Shown crossed out on the website</p>
+                  </div>
+                  <label className="flex items-center gap-3 rounded-xl border-[1.5px] border-line px-3 cursor-pointer select-none self-start h-12 mt-[22px]">
+                    <input type="checkbox" checked={listOnline} onChange={(e) => toggleListOnline(e.target.checked)} className="h-5 w-5 shrink-0" />
+                    <span className="text-[15px] font-semibold text-ink">Show on website</span>
+                  </label>
+                </div>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div>
                     <label className="block text-[13px] font-medium text-[var(--muted)] mb-1">Price</label>

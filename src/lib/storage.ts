@@ -12,7 +12,7 @@ export const UPLOAD_ROOT =
   process.env.UPLOAD_DIR ||
   (process.env.RAILWAY_VOLUME_MOUNT_PATH
     ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, "uploads")
-    : path.join(process.cwd(), ".uploads"));
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), ".uploads"));
 
 const MIME: Record<string, string> = {
   jpg: "image/jpeg",
@@ -20,6 +20,12 @@ const MIME: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   gif: "image/gif",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  pdf: "application/pdf",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
 };
 
 export function contentTypeFor(filename: string): string {

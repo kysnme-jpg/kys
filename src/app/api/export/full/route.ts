@@ -17,11 +17,11 @@ export async function GET(_req: NextRequest) {
   const [
     store, consignors, items, customers, sales, saleItems, ledgerEntries, payouts,
     categories, contracts, workLogs, layaways, borrowedGarments, sipShopEvents,
-    appointments, blockedDates, emailLogs, itemFees,
+    appointments, blockedDates, emailLogs, itemFees, siteContent, galleryPosts, siteRequests,
   ] = await Promise.all([
     db.store.findUnique({ where: { id: storeId }, select: { id: true, name: true, slug: true, address: true, phone: true, email: true, taxRate: true, currency: true, timezone: true, createdAt: true } }),
     db.consignor.findMany({ where, select: { id: true, firstName: true, lastName: true, email: true, phone: true, address: true, splitPercent: true, balance: true, notes: true, payoutMethod: true, zelleHandle: true, cashAppHandle: true, unsoldPreference: true, portalEnabled: true, createdAt: true } }),
-    db.item.findMany({ where, select: { id: true, sku: true, barcode: true, title: true, description: true, brand: true, size: true, color: true, condition: true, type: true, status: true, price: true, costPrice: true, location: true, splitPercent: true, consignorId: true, categoryId: true, listedOnline: true, soldAt: true, createdAt: true } }),
+    db.item.findMany({ where, select: { id: true, sku: true, barcode: true, title: true, description: true, brand: true, size: true, color: true, condition: true, type: true, status: true, price: true, retailPrice: true, costPrice: true, location: true, splitPercent: true, consignorId: true, categoryId: true, listedOnline: true, soldAt: true, createdAt: true } }),
     db.customer.findMany({ where, select: { id: true, firstName: true, lastName: true, email: true, phone: true, points: true, birthday: true, source: true, createdAt: true } }),
     db.sale.findMany({ where, select: { id: true, customerId: true, subtotal: true, taxAmount: true, discountAmount: true, total: true, refundedAmount: true, refundedTax: true, status: true, paymentMethod: true, createdAt: true } }),
     db.saleItem.findMany({ where: { sale: { storeId } }, select: { id: true, saleId: true, itemId: true, price: true, splitPercent: true, refundedAt: true } }),
@@ -37,6 +37,9 @@ export async function GET(_req: NextRequest) {
     db.consignBlockedDate.findMany({ where }),
     db.emailLog.findMany({ where, select: { id: true, consignorId: true, to: true, type: true, subject: true, status: true, createdAt: true } }),
     db.itemFee.findMany({ where: { item: { storeId } } }),
+    db.siteContent.findUnique({ where: { storeId } }),
+    db.galleryPost.findMany({ where }),
+    db.siteRequest.findMany({ where }),
   ]);
 
   const snapshot = {
@@ -45,7 +48,7 @@ export async function GET(_req: NextRequest) {
     note: "Full data snapshot (secrets excluded). Keep private.",
     store, consignors, items, customers, sales, saleItems, ledgerEntries, payouts,
     categories, contracts, workLogs, layaways, borrowedGarments, sipShopEvents,
-    appointments, blockedDates, emailLogs, itemFees,
+    appointments, blockedDates, emailLogs, itemFees, siteContent, galleryPosts, siteRequests,
   };
 
   const stamp = new Date().toISOString().slice(0, 10);

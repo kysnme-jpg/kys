@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import "./site.css";
+import { getSiteContent, getSiteStore } from "@/lib/site";
+import { SiteFooter, SiteHeader, Ticker } from "@/components/site/chrome";
+import { SignupPopup } from "@/components/site/interactive";
+
+// Website fonts, bundled (SIL Open Font License) so builds never download them.
+const cormorant = localFont({
+  variable: "--font-cormorant",
+  src: [
+    { path: "../fonts/cormorant-garamond-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/cormorant-garamond-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/cormorant-garamond-latin-500-italic.woff2", weight: "500", style: "italic" },
+  ],
+  display: "swap",
+});
+const jost = localFont({
+  variable: "--font-jost",
+  src: [
+    { path: "../fonts/jost-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/jost-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/jost-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  display: "swap",
+});
+const pinyon = localFont({
+  variable: "--font-pinyon",
+  src: [{ path: "../fonts/pinyon-script-latin-400-normal.woff2", weight: "400", style: "normal" }],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Classic Consigns by KYS — Consignment boutique in Baltimore", template: "%s · Classic Consigns by KYS" },
+  description:
+    "Quality, gently used and sometimes brand-new fashion for women and men — designer names at prices you can smile about. 7214 Harford Road, Baltimore.",
+};
+
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const store = await getSiteStore();
+  const content = store ? await getSiteContent(store.id) : null;
+
+  return (
+    <div className={`cc-site ${cormorant.variable} ${jost.variable} ${pinyon.variable}`}>
+      <a href="#main" className="cc-sr">Skip to content</a>
+      {content && <Ticker messages={content.ticker} />}
+      <SiteHeader />
+      <main id="main">{children}</main>
+      {store && content && <SiteFooter store={store} content={content} />}
+      {content?.popup.enabled && <SignupPopup headline={content.popup.headline} offer={content.popup.offer} photo={content.popup.photo} />}
+    </div>
+  );
+}

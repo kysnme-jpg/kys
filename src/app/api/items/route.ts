@@ -16,6 +16,7 @@ const createItemSchema = z.object({
   type: z.enum(["CONSIGNED", "OWNED"]).default("CONSIGNED"),
   price: z.number().positive(),
   costPrice: z.number().optional(),
+  retailPrice: z.number().positive().nullable().optional(), // original retail, shown crossed out online
   splitPercent: z.number().min(0).max(100).optional(),
   sku: z.string().trim().optional(),
   barcode: z.string().optional(),

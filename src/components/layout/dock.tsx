@@ -124,7 +124,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
       {badge > 0 && <span className="ml-auto bg-accent text-[var(--accent-ink)] text-[12px] font-bold rounded-full min-w-6 h-6 px-2 grid place-items-center">{badge}</span>}
     </>;
     const handle = () => { if (href === "/announcements") { try { localStorage.setItem("feedSeenAt", new Date().toISOString()); } catch {} } onClose(); };
-    if (href) return <Link href={href} target={href === "/shop" ? "_blank" : undefined} className={cls} onClick={handle}>{inner}</Link>;
+    if (href) return <Link href={href} className={cls} onClick={handle}>{inner}</Link>;
     return <button className={cls} onClick={onClick}>{inner}</button>;
   };
 
@@ -148,7 +148,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
         {canManageContent && <Row icon={Tag} label="Tags" href="/tags" />}
         {isOwner && <Row icon={Shield} label="Staff & roles" href="/settings/staff" />}
         {canSettings && <Row icon={Bell} label="Notifications" href="/settings/notifications" />}
-        <Row icon={Globe} label="Online Shop" href="/shop" />
+        <Row icon={Globe} label="Website" href="/website" />
         <Row icon={Upload} label="Import" href="/import" />
         <Row icon={Settings} label="Settings" href="/settings" />
         <Row icon={dark ? Sun : Moon} label={dark ? "Light mode" : "Dark mode"} onClick={toggleTheme} />

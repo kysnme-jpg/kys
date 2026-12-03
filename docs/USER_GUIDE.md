@@ -254,11 +254,27 @@ or its SKU):
 - **KYS Tag** — a branded **2" × 2"** hang tag with the **Classic Consigns by KYS
   logo**, a **short description** (the item's title), the **Size**, **Price**,
   **Consignor**, the SKU barcode, and SKU text.
-  Designed to print on your **own printer** (plain cardstock or tag sheets).
-  Print it from the **Add-Item** screen, an item's **Edit** window ("KYS Tag"),
-  the inventory bulk bar (**Print KYS tags**), or a consignor's page (**Print all
-  tags** prints a sheet of tags for all their active items). Bulk printing lays
-  the tags out in a grid with faint cut guides.
+  Designed to print on your **own printer**. Print it from the **Add-Item**
+  screen, an item's **Edit** window ("KYS Tag"), Quick Intake, the inventory bulk
+  bar (**Print KYS tags**), or a consignor's page (**Print all tags** / **Print N
+  selected tags**).
+  - **Avery tag sheets (95316 / 22806 — 12 tags per sheet, 2" × 2"):** this is the
+    standard setting. A print window opens showing the sheet: choose **Start at
+    spot** (1–12, counting left to right, top to bottom) so you can finish a
+    part-used sheet, then click **Print**. Tags that don't fit continue on the next
+    sheet. The top of each tag is kept clear for the pre-punched string hole.
+  - **In the printer window:** Paper **Letter**, Margins **None**, Scale **100% /
+    Actual size**, and paper type **Cardstock** if your printer offers it. Put the
+    tag sheet in the tray the right way up (try a plain-paper test first).
+  - **Line it up once (Settings → Tag printing):** click **Print alignment test**,
+    print it on **plain paper**, lay it on a tag sheet and hold both up to a window.
+    The squares should sit on the tags and the small circles on the holes. If it's
+    a little off, enter a **Nudge** (e.g. `0.05` right, `-0.03` up — inches) and
+    test again. The setting is saved **on that computer** (each printer lines up a
+    little differently), so set it up on each computer that prints tags.
+  - Settings → Tag printing also has **Plain cardstock** (a grid with cut lines,
+    to cut yourself) and **One tag per page** (for a printer that takes single
+    2" × 2" tags), plus **Print a sample tag**.
   - **Print only the tags you pick:** on a consignor's page, the **Items** tab
     has a **checkbox on every item**. Tick the ones you want (or **Select all**),
     then click **Print N selected tags**. Only active items can be ticked; **Clear**

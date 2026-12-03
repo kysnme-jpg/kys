@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getSiteStore } from "@/lib/site";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { PageHero } from "@/components/site/blocks";
+import { ZoomableImage } from "@/components/site/interactive";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Gallery", description: "Fashion shows, events, makeovers and looks styled by Classic Consigns by KYS." };
@@ -37,7 +38,7 @@ export default async function GalleryPage() {
                   {g.mediaType === "VIDEO" ? (
                     <video src={g.mediaUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }} aria-label={g.title} />
                   ) : (
-                    <img src={g.mediaUrl} alt={g.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <ZoomableImage src={g.mediaUrl} alt={g.title} />
                   )}
                 </div>
                 <figcaption style={{ padding: "18px 20px 22px" }}>

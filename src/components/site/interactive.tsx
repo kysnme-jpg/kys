@@ -137,8 +137,61 @@ export function MusicButton({ src }: { src: string }) {
 
 // ─── Item photos ─────────────────────────────────────────────────────────────
 
+const Chevron = ({ dir }: { dir: "left" | "right" }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={dir === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+  </svg>
+);
+
+/** Full-screen photo viewer: arrows, swipe, Esc to close. */
+export function Lightbox({ photos, index, title, onIndex, onClose }: { photos: string[]; index: number; title: string; onIndex: (i: number) => void; onClose: () => void }) {
+  const n = photos.length;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const touchX = useRef<number | null>(null);
+  const go = (k: number) => onIndex(((k % n) + n) % n);
+
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft" && n > 1) onIndex((index - 1 + n) % n);
+      else if (e.key === "ArrowRight" && n > 1) onIndex((index + 1) % n);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; prev?.focus?.(); };
+  }, [index, n, onClose, onIndex]);
+
+  return (
+    <div className="cc-lightbox" role="dialog" aria-modal="true" aria-label={`${title} — photo ${index + 1} of ${n}`}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => {
+        if (touchX.current == null || n < 2) return;
+        const dx = e.changedTouches[0].clientX - touchX.current;
+        touchX.current = null;
+        if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+      }}>
+      <img src={photos[index]} alt={`${title} — photo ${index + 1} of ${n}`} className="cc-lightbox-img" />
+      <button ref={closeRef} type="button" className="cc-lightbox-btn cc-lightbox-close" onClick={onClose} aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      {n > 1 && (
+        <>
+          <button type="button" className="cc-lightbox-btn cc-lightbox-prev" onClick={() => go(index - 1)} aria-label="Previous photo"><Chevron dir="left" /></button>
+          <button type="button" className="cc-lightbox-btn cc-lightbox-next" onClick={() => go(index + 1)} aria-label="Next photo"><Chevron dir="right" /></button>
+          <p className="cc-lightbox-count" aria-hidden="true">{index + 1} / {n}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ItemPhotos({ photos, title }: { photos: string[]; title: string }) {
   const [i, setI] = useState(0);
+  const [zoom, setZoom] = useState(false);
   const n = photos.length;
   if (n === 0) {
     return <div className="cc-main-photo"><div className="cc-ph"><img src={LOGO} alt="" /></div></div>;
@@ -156,19 +209,38 @@ export function ItemPhotos({ photos, title }: { photos: string[]; title: string 
         </div>
       )}
       <div className="cc-main-photo">
-        <img src={photos[i]} alt={`${title} — photo ${i + 1} of ${n}`} />
+        <button type="button" className="cc-zoom" onClick={() => setZoom(true)} aria-label={`Enlarge photo ${i + 1} of ${n}`}>
+          <img src={photos[i]} alt={`${title} — photo ${i + 1} of ${n}`} />
+          <span className="cc-zoom-hint" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" /></svg>
+            Tap to enlarge
+          </span>
+        </button>
         {n > 1 && (
           <>
-            <button type="button" className="cc-arrow cc-arrow-prev" onClick={() => go(i - 1)} aria-label="Previous photo">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-            </button>
-            <button type="button" className="cc-arrow cc-arrow-next" onClick={() => go(i + 1)} aria-label="Next photo">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </button>
+            <button type="button" className="cc-arrow cc-arrow-prev" onClick={() => go(i - 1)} aria-label="Previous photo"><Chevron dir="left" /></button>
+            <button type="button" className="cc-arrow cc-arrow-next" onClick={() => go(i + 1)} aria-label="Next photo"><Chevron dir="right" /></button>
           </>
         )}
       </div>
+      {zoom && <Lightbox photos={photos} index={i} title={title} onIndex={setI} onClose={() => setZoom(false)} />}
     </div>
+  );
+}
+
+/** A gallery photo that opens full screen when tapped. */
+export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="cc-zoom" onClick={() => setOpen(true)} aria-label={`Enlarge: ${alt}`}>
+        <img src={src} alt={alt} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <span className="cc-zoom-hint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" /></svg>
+        </span>
+      </button>
+      {open && <Lightbox photos={[src]} index={0} title={alt} onIndex={() => {}} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

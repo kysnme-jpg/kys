@@ -172,6 +172,9 @@ them pre-selected).
    - **Retail price — “was”** (filled in by the AI when it knows it) shows crossed
      out next to your price on the website. Tick **Show on website** to put the
      item online as you save it — the tick stays on for the next item.
+   - **Website section** (e.g. *Men's Suits*) is filled in by the AI from the photo;
+     change it in the drop-down if needed. It decides where the item shows in the
+     online shop.
 4. **Glance and adjust** (mainly the price), then **Save & next item** — it saves
    to that consignor and instantly resets for the next piece.
 5. Everything you add shows in **Added this session** with a **Print KYS tag**
@@ -618,6 +621,23 @@ main address takes you to your dashboard; **View website** shows the public site
 Staff sign in at **/login**; the website footer also has a **Staff login** link.)
 
 ### Getting items on the website
+**Fastest way — Inventory → Add to website:**
+1. In **Inventory**, tick **With photos** and choose **Not on website** to see the
+   items with pictures that aren't online yet.
+2. Tick the items you want (or **Select all**), then click **Add to website…** in
+   the bar that appears.
+3. Each item gets its **section** automatically — *Men's Suits*, *Women's Dresses*,
+   *Women's Fine Jewelry* and so on — chosen by the AI from the title, brand, size
+   and description (or by a keyword guess when AI isn't available). Ones marked
+   *please check* are worth a glance; change any section with its drop-down.
+4. Click **Put N on website**. They appear in those sections of the shop right away.
+
+**Taking items off:** click the **✕** on an item's green **On website** badge, or
+tick several and click **Take off website**. They stay in your inventory and can be
+added back any time. To **move an item to a different section**, tick it and use
+**Add to website…** again — it shows the current section, which you can change.
+
+**Other ways:**
 - Tick **List on public online shop** on an item (full editor), or **Show on
   website** in **Quick Intake** (it stays ticked for the next item). Only active
   items show; when an item sells it disappears from the website by itself, and
@@ -630,7 +650,10 @@ Staff sign in at **/login**; the website footer also has a **Staff login** link.
   shows it crossed out next to your price, with a badge like *“78% off retail”*.
   The AI fills it in when it knows the item's retail price (more often with
   **Look it up online**).
-- Add up to 6 photos — visitors click or swipe through them on the item page.
+- Add up to 6 photos — visitors click or swipe through them on the item page,
+  where the whole garment is shown (never cropped). **Tapping a photo opens it full
+  screen**, with arrows (or swipe) to go through the rest; gallery photos enlarge
+  the same way. Shop pages show larger photos, three to four across.
 - Visitors can sort by newest, price or **biggest savings**, filter by size, and
   search by brand or item.
 

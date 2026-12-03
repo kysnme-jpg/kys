@@ -20,7 +20,7 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-const EMPTY = { title: "", brand: "", size: "", color: "", condition: "Good", description: "", price: "", retailPrice: "" };
+const EMPTY = { title: "", brand: "", size: "", color: "", condition: "Good", description: "", price: "", retailPrice: "", section: "" };
 
 export default function IntakePage() {
   const router = useRouter();
@@ -43,6 +43,9 @@ export default function IntakePage() {
   // "Show on the website" — remembered like the look-up option.
   const [listOnline, setListOnline] = useState(false);
   useEffect(() => { try { setListOnline(localStorage.getItem("intake.listOnline") === "1"); } catch {} }, []);
+  // Website sections (Women's Dresses, Men's Suits…) for the AI's suggestion.
+  const [sections, setSections] = useState<{ id: string; name: string; slug: string; parentId: string | null }[]>([]);
+  useEffect(() => { fetch("/api/categories").then((r) => (r.ok ? r.json() : null)).then((d) => setSections((d?.categories || []).filter((c: any) => c.parentId))).catch(() => {}); }, []);
   const toggleListOnline = (on: boolean) => { setListOnline(on); try { localStorage.setItem("intake.listOnline", on ? "1" : "0"); } catch {} };
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState<any[]>([]);
@@ -118,6 +121,7 @@ export default function IntakePage() {
           description: r.description || "",
           price: r.suggestedPrice != null ? String(r.suggestedPrice) : "",
           retailPrice: r.retailPrice != null && r.retailPrice > 0 ? String(r.retailPrice) : "",
+          section: r.websiteSection || "",
         }));
         if (data.lookup?.sources?.length) setLookupSources(data.lookup.sources);
         if (data.lookup?.failed) setAiNote("The online lookup didn't find anything to go on, so these details are from the photo alone.");
@@ -153,6 +157,7 @@ export default function IntakePage() {
       price: parseFloat(draft.price),
       retailPrice: draft.retailPrice && parseFloat(draft.retailPrice) > 0 ? parseFloat(draft.retailPrice) : undefined,
       listedOnline: listOnline,
+      categoryId: sections.find((c) => c.slug === draft.section)?.id || undefined,
       type: "CONSIGNED",
       consignorId: consignorId || undefined,
       splitPercent: split ? parseFloat(split) : undefined,
@@ -312,6 +317,17 @@ export default function IntakePage() {
                     <span className="text-[15px] font-semibold text-ink">Show on website</span>
                   </label>
                 </div>
+                {sections.length > 0 && (
+                  <div className="mb-3">
+                    <label htmlFor="intake-section" className="block text-[13px] font-medium text-[var(--muted)] mb-1">Website section</label>
+                    <select id="intake-section" value={draft.section} onChange={(e) => setD("section", e.target.value)}
+                      className="w-full h-12 rounded-xl border-[1.5px] border-line bg-paper px-3 text-[16px] text-ink focus:outline-none focus:border-accent">
+                      <option value="">Not set</option>
+                      {sections.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+                    </select>
+                    <p className="text-[12px] text-[var(--muted)] mt-1">Where it appears in the online shop (filled in by the AI — change it if needed)</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div>
                     <label className="block text-[13px] font-medium text-[var(--muted)] mb-1">Price</label>

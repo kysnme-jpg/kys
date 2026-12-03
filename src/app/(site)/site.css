@@ -121,7 +121,7 @@
 .cc-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* Product cards */
-.cc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 32px 22px; }
+.cc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 36px 26px; }
 .cc-card { display: flex; flex-direction: column; gap: 12px; position: relative; }
 .cc-site .cc-card a { text-decoration: none; color: inherit; }
 .cc-card-photo { aspect-ratio: 3 / 4; position: relative; overflow: hidden; background: var(--cc-blush); }
@@ -228,7 +228,21 @@
 .cc-thumb[aria-pressed="true"] { border: 2px solid var(--cc-plum); }
 .cc-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .cc-main-photo { flex: 1 1 auto; position: relative; aspect-ratio: 4 / 5; background: var(--cc-blush); overflow: hidden; }
-.cc-main-photo img { width: 100%; height: 100%; object-fit: cover; }
+/* The whole garment, never cropped, on a soft blush backdrop. */
+.cc-main-photo .cc-zoom img { width: 100%; height: 100%; object-fit: contain; }
+.cc-zoom { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.cc-zoom-hint { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 18px;
+  background: rgba(255,250,252,.92); color: var(--cc-plum); font-size: 13px; font-weight: 500; pointer-events: none; }
+.cc-lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(30,14,32,.94); display: flex; align-items: center; justify-content: center; padding: 56px 16px; }
+.cc-lightbox-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 12px 48px rgba(0,0,0,.4); }
+.cc-lightbox-btn { position: absolute; width: 52px; height: 52px; border-radius: 26px; border: 0; background: rgba(255,250,252,.92); color: var(--cc-plum);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cc-lightbox-btn:hover { background: #fff; }
+.cc-lightbox-close { top: 14px; right: 14px; }
+.cc-lightbox-prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.cc-lightbox-next { right: 14px; top: 50%; transform: translateY(-50%); }
+.cc-lightbox-count { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; margin: 0; color: #f8e9f1; font-size: 14px; letter-spacing: 0.1em; }
+@media (max-width: 640px) { .cc-lightbox { padding: 64px 0; } .cc-lightbox-prev, .cc-lightbox-next { top: auto; bottom: 8px; transform: none; } }
 .cc-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 24px; border: 0; background: rgba(255,250,252,.92); color: var(--cc-plum); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .cc-arrow-prev { left: 12px; } .cc-arrow-next { right: 12px; }
 @media (max-width: 640px) { .cc-gallery { flex-direction: column-reverse; } .cc-thumbs { flex-direction: row; overflow-x: auto; flex: 0 0 auto; } .cc-thumb { flex: 0 0 72px; width: 72px; height: 88px; } }

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { printLabel, printLabels, printKysTag, printKysTags } from "@/components/inventory/label-print";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { WebsiteAssignModal } from "@/components/inventory/website-assign";
 
 const STOCK_TABS = [
   { label: "Items", href: "/inventory" },
@@ -67,6 +68,17 @@ export default function InventoryPage() {
   const [bulkMd, setBulkMd] = useState("");
   const [scan, setScan] = useState("");
   const [scanMsg, setScanMsg] = useState("");
+  // Website helpers: show only items with photos / on or off the website.
+  const [photosOnly, setPhotosOnly] = useState(false);
+  const [webFilter, setWebFilter] = useState<"all" | "on" | "off">("all");
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignMsg, setAssignMsg] = useState("");
+  const removeFromWebsite = async (i: Item) => {
+    if (!confirm(`Take "${i.title}" off the website? It stays in your inventory, and you can add it back any time.`)) return;
+    const res = await fetch("/api/items/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "unlistOnline", ids: [i.id] }) });
+    if (!res.ok) { alert("Couldn't update the item"); return; }
+    setRows((rs) => rs.map((r) => (r.id === i.id ? { ...r, listedOnline: false } : r)));
+  };
 
   const load = () => {
     setLoading(true);
@@ -79,9 +91,11 @@ export default function InventoryPage() {
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     const list = rows.filter((i) =>
-      i.title.toLowerCase().includes(q) || (i.brand || "").toLowerCase().includes(q) ||
+      (i.title.toLowerCase().includes(q) || (i.brand || "").toLowerCase().includes(q) ||
       i.sku.toLowerCase().includes(q) ||
-      (i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}`.toLowerCase().includes(q) : false)
+      (i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}`.toLowerCase().includes(q) : false)) &&
+      (!photosOnly || (i.photoUrls?.length ?? 0) > 0) &&
+      (webFilter === "all" || (webFilter === "on" ? i.listedOnline : !i.listedOnline))
     );
     const dir = sortDir === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
@@ -95,7 +109,7 @@ export default function InventoryPage() {
       }
       if (av < bv) return -1 * dir; if (av > bv) return 1 * dir; return 0;
     });
-  }, [rows, search, sortKey, sortDir]);
+  }, [rows, search, sortKey, sortDir, photosOnly, webFilter]);
 
   const totalValue = filtered.reduce((s, i) => s + i.price, 0);
   const allSelected = filtered.length > 0 && filtered.every((i) => selected.has(i.id));
@@ -197,6 +211,20 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2 items-center">
+        <label className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-medium cursor-pointer ${photosOnly ? "bg-indigo-600 text-white border-indigo-600" : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"}`}>
+          <input type="checkbox" className="h-4 w-4" checked={photosOnly} onChange={(e) => setPhotosOnly(e.target.checked)} /> With photos
+        </label>
+        <div className="inline-flex rounded-lg border border-gray-300 bg-white p-0.5" role="group" aria-label="Website filter">
+          {([["all", "All"], ["on", "On website"], ["off", "Not on website"]] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={webFilter === k} onClick={() => setWebFilter(k)}
+              className={`h-8 px-3 rounded-md text-sm font-medium ${webFilter === k ? "bg-indigo-600 text-white" : "text-gray-700 hover:bg-gray-50"}`}>{label}</button>
+          ))}
+        </div>
+        {(photosOnly || webFilter !== "all") && <span className="text-sm text-gray-500">{filtered.length} shown — tick <strong>Select all</strong> then <strong>Add to website…</strong></span>}
+        {assignMsg && <span className="text-sm font-medium text-green-700">{assignMsg}</span>}
+      </div>
+
       {selected.size > 0 && (
         <div className="flex items-center gap-2 bg-indigo-600 text-white rounded-xl px-4 py-2.5 sticky top-2 z-10 shadow-lg flex-wrap">
           <span className="text-sm font-medium">{selected.size} selected</span>
@@ -205,8 +233,8 @@ export default function InventoryPage() {
           <button onClick={() => printKysTags(filtered.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined, consignor: i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}` : undefined })), { blankPrice: kysBlankPrice })} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Print KYS tags</button>
           <button onClick={() => printLabels(filtered.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined })))} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" /> Print labels</button>
           <button onClick={() => setBulkMdOpen(true)} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Markdown %</button>
-          <button onClick={() => bulk("listOnline")} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Globe className="h-3.5 w-3.5" /> List online</button>
-          <button onClick={() => bulk("unlistOnline")} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5">Unlist</button>
+          <button onClick={() => setAssignOpen(true)} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5 font-semibold"><Globe className="h-3.5 w-3.5" /> Add to website…</button>
+          <button onClick={() => bulk("unlistOnline")} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5">Take off website</button>
           <button onClick={() => { if (confirm(`Mark ${selected.size} items as sold and credit their consignors?`)) bulk("markSold"); }} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Check className="h-3.5 w-3.5" /> Mark sold</button>
           <button onClick={() => bulk("setStatus", "RETURNED")} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5">Mark Returned</button>
           <button onClick={() => { if (confirm(`Delete ${selected.size} items?`)) bulk("delete"); }} className="text-sm bg-white/20 hover:bg-red-500 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
@@ -236,7 +264,7 @@ export default function InventoryPage() {
                 <tr key={i.id} className={`hover:bg-gray-50 cursor-pointer ${selected.has(i.id) ? "bg-indigo-50/50" : ""}`} onClick={() => setEditing({ ...i })}>
                   <td className="p-3" onClick={(e) => e.stopPropagation()}><Checkbox checked={selected.has(i.id)} onChange={() => toggleOne(i.id)} /></td>
                   <td className="p-2">{thumb(i, "h-9 w-9")}</td>
-                  <td className="p-3"><p className="font-medium text-gray-900">{i.title}</p><p className="text-xs text-gray-400 font-mono">{i.sku}{i.listedOnline && " · online"}</p></td>
+                  <td className="p-3"><p className="font-medium text-gray-900">{i.title}</p><p className="text-xs text-gray-400 font-mono">{i.sku}{i.listedOnline && <span className="ml-1.5 inline-flex items-center gap-0.5 font-sans text-[11px] font-semibold text-green-700"><Globe className="h-3 w-3" /> On website{i.category ? ` · ${i.category.name}` : ""}<button type="button" onClick={(e) => { e.stopPropagation(); removeFromWebsite(i); }} aria-label={`Take ${i.title} off the website`} title="Take off website" className="ml-1 rounded-full px-1 text-green-800 hover:bg-green-100"><X className="h-3 w-3" /></button></span>}</p></td>
                   <td className="p-3 text-gray-600">{i.brand || <span className="text-gray-300">—</span>}</td>
                   <td className="p-3 text-gray-600">{i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}` : <span className="text-gray-300">store</span>}</td>
                   <td className="p-3 font-semibold text-gray-900">{formatCurrency(i.price)}</td>
@@ -252,6 +280,7 @@ export default function InventoryPage() {
           {filtered.map((i) => (
             <div key={i.id} className={`bg-white rounded-xl border overflow-hidden hover:shadow-md transition-shadow cursor-pointer relative ${selected.has(i.id) ? "border-indigo-400 ring-1 ring-indigo-200" : "border-gray-200"}`} onClick={() => setEditing({ ...i })}>
               <div className="absolute top-2 left-2 z-10" onClick={(e) => e.stopPropagation()}><Checkbox checked={selected.has(i.id)} onChange={() => toggleOne(i.id)} /></div>
+              {i.listedOnline && <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-green-600 text-white text-[10px] font-semibold pl-2 pr-1 py-0.5"><Globe className="h-3 w-3" /> Website<button type="button" onClick={(e) => { e.stopPropagation(); removeFromWebsite(i); }} aria-label={`Take ${i.title} off the website`} title="Take off website" className="rounded-full p-0.5 hover:bg-green-700"><X className="h-3 w-3" /></button></span>}
               <div className="aspect-square bg-gray-100">{i.photoUrls?.[0] ? <img src={i.photoUrls[0]} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><Package className="h-8 w-8" /></div>}</div>
               <div className="p-3">
                 <p className="font-medium text-gray-900 text-sm truncate">{i.title}</p>
@@ -329,6 +358,12 @@ export default function InventoryPage() {
         </Modal>
       )}
 
+      <WebsiteAssignModal
+        open={assignOpen}
+        items={assignOpen ? filtered.filter((i) => selected.has(i.id)) : []}
+        onClose={() => setAssignOpen(false)}
+        onDone={(n) => { setAssignOpen(false); setAssignMsg(`${n} item${n === 1 ? "" : "s"} added to the website.`); setTimeout(() => setAssignMsg(""), 6000); load(); }}
+      />
       <Modal open={bulkMdOpen} onClose={() => setBulkMdOpen(false)} title={`Mark down ${selected.size} items`} className="max-w-sm">
         <div className="space-y-4">
           <div><label className="block text-sm font-medium text-gray-700 mb-1">Reduce price by (%)</label><Input type="number" min={0} max={100} value={bulkMd} onChange={(e) => setBulkMd(e.target.value)} placeholder="e.g. 25" /></div>

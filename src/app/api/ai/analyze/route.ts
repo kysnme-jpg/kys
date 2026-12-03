@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { WEBSITE_DEPARTMENTS } from "@/lib/site-content";
+import { guessWebsiteCategory, WEBSITE_CATEGORY_SLUGS } from "@/lib/website-sort";
 
 export const runtime = "nodejs";
 
@@ -23,7 +25,7 @@ export const runtime = "nodejs";
 
 const MODEL = "claude-opus-5-5";
 
-const SYSTEM_PROMPT = `You write inventory listings for Classic Consigns by KYS, an upscale women's consignment boutique. Staff photograph each item at intake, and your draft becomes the listing they review, print on the hang tag, and publish in the online shop.
+const SYSTEM_PROMPT = `You write inventory listings for Classic Consigns by KYS, an upscale women's and men's consignment boutique. Staff photograph each item at intake, and your draft becomes the listing they review, print on the hang tag, and publish in the online shop.
 
 Write the way experienced resale and luxury-consignment listings are written (The RealReal, Fashionphile, top Poshmark sellers): precise, factual, and in the trade's own vocabulary, so a shopper can tell exactly what the piece is.
 
@@ -55,9 +57,10 @@ Fields
 - description: 2 to 4 sentences of listing copy for the online shop: what the piece is, its materials and construction, notable details, and its condition. No prices, no authenticity claims, no hype words ("stunning", "must-have").
 - suggestedPrice: a conservative resale price in US dollars for a consignment boutique. Pre-owned designer pieces usually sell for roughly 25 to 50 percent of retail depending on brand, condition, and demand; contemporary and mall brands sell for less.
 - retailPrice: the original retail price new, in US dollars, only when you know it with reasonable confidence (from the research notes, or a well-known current style); otherwise null. Never guess a retail price for an unidentified item.
-- keywords: 3 to 6 search terms a shopper would type.`;
+- keywords: 3 to 6 search terms a shopper would type.
+- websiteSection: the online-shop section a shopper would look in, as one slug from this list: ${WEBSITE_DEPARTMENTS.flatMap((d) => d.children.map(([name, slug]) => `${slug} (${name})`)).join(", ")}. Decide men's vs women's from the cut, styling and any size label (men's suit sizes look like 40R or 42L).`;
 
-const LOOKUP_PROMPT = `You help an upscale women's consignment boutique identify items at intake. Staff send a photo; your notes will be used to write the listing.
+const LOOKUP_PROMPT = `You help an upscale women's and men's consignment boutique identify items at intake. Staff send a photo; your notes will be used to write the listing.
 
 Identify the item as precisely as you can. Use web search to confirm what you can't be sure of from the photo alone: the exact style or model name, the materials and construction, and the original retail price. Prefer the brand's own site and established resale listings (The RealReal, Fashionphile, Vestiaire Collective, Poshmark, eBay sold listings). A few targeted searches are enough; stop once you have confirmed the style or have found that it can't be confirmed.
 
@@ -163,6 +166,7 @@ const ItemDraft = z.object({
   suggestedPrice: z.number().describe("Conservative consignment resale price in USD"),
   retailPrice: z.number().nullable().describe("Original retail price new in USD when known with reasonable confidence, else null"),
   keywords: z.array(z.string()).describe("3-6 shopper search terms"),
+  websiteSection: z.string().describe("Online-shop section slug, e.g. women-dresses or men-suits"),
 });
 
 /** Shorten to `max` characters at a word boundary (never mid-word). */
@@ -259,6 +263,10 @@ export async function POST(req: NextRequest) {
       title: fitTitle(draft.title, 60),
       category: oneOf(draft.category, CATEGORIES, "Other"),
       condition: oneOf(draft.condition, CONDITIONS, "Good"),
+      // The section must be one the website has; otherwise fall back to a keyword guess.
+      websiteSection: WEBSITE_CATEGORY_SLUGS.includes(draft.websiteSection?.trim().toLowerCase())
+        ? draft.websiteSection.trim().toLowerCase()
+        : guessWebsiteCategory({ title: draft.title, brand: draft.brand, size: draft.size, description: draft.description }),
       // A retail price only helps when it is above what we are asking.
       retailPrice: draft.retailPrice && draft.retailPrice > draft.suggestedPrice ? Math.round(draft.retailPrice) : null,
     };

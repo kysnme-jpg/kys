@@ -103,6 +103,28 @@ r = await anon().get(`/item/${dress.id}`);
 check("clearing the retail price removes the savings", !/You save/.test(txt(r)));
 await o.patch(`/api/items/${dress.id}`, { retailPrice: 498 });
 
+section("Add to website (auto-sorted sections)");
+r = await o.post("/api/items", { title: "Black Satin Peak Lapel Tuxedo Jacket", brand: "Pal Zileri", size: "42R", price: 95, consignorId: cid, type: "CONSIGNED", photoUrls: [img.json.url] });
+const tux = r.json?.item || r.json;
+r = await o.post("/api/items", { title: "14K Gold Hoop Earrings", price: 60, consignorId: cid, type: "CONSIGNED" });
+const hoops = r.json?.item || r.json;
+r = await o.post("/api/site/categorize", { ids: [tux.id, hoops.id, dress.id] });
+const sug = r.json?.suggestions || {};
+const slugOf = (id) => cats.find((c) => c.id === sug[id]?.categoryId)?.slug;
+check("suggests Men's Suits for the tuxedo jacket", r.status === 200 && slugOf(tux.id) === "men-suits", JSON.stringify(sug[tux.id]));
+check("suggests Women's Fine Jewelry for gold earrings", slugOf(hoops.id) === "women-fine-jewelry", JSON.stringify(sug[hoops.id]));
+check("keeps a section that's already set", sug[dress.id]?.source === "current" && slugOf(dress.id) === "women-dresses", JSON.stringify(sug[dress.id]));
+const otherStoreCat = "not-a-real-category-id";
+r = await o.post("/api/items/bulk", { action: "addToWebsite", ids: [tux.id, hoops.id], value: [{ id: tux.id, categoryId: sug[tux.id].categoryId }, { id: hoops.id, categoryId: otherStoreCat }] });
+check("puts items on the website in their section (unknown sections skipped)", r.status === 200 && r.json?.affected === 1, short(r));
+r = await anon().get("/shop?cat=men-suits");
+check("the tuxedo jacket now shows under Men's Suits", r.text.includes("Black Satin Peak Lapel Tuxedo Jacket"));
+r = await o.post("/api/items/bulk", { action: "unlistOnline", ids: [tux.id] });
+r = await anon().get("/shop?cat=men-suits");
+check("taking it off the website removes it", !r.text.includes("Black Satin Peak Lapel Tuxedo Jacket"));
+r = await anon().post("/api/site/categorize", { ids: [tux.id] });
+check("sorting needs a staff login", [401, 307].includes(r.status), short(r));
+
 section("Email sign-up");
 r = await anon().post("/api/site/subscribe", { email: "not-an-email" });
 check("rejects a bad email", r.status === 400, short(r));

@@ -65,6 +65,21 @@ export async function POST(req: NextRequest) {
       }
       return NextResponse.json({ affected });
     }
+    if (action === "addToWebsite") {
+      // value: [{ id, categoryId }] — put each item on the website in its
+      // section (category). Only this store's items and categories are used.
+      const list = Array.isArray(value) ? (value as { id?: unknown; categoryId?: unknown }[]) : [];
+      const wanted = new Map<string, string>();
+      for (const v of list) if (typeof v?.id === "string" && typeof v?.categoryId === "string" && (ids as string[]).includes(v.id)) wanted.set(v.id, v.categoryId);
+      const okCats = new Set((await db.category.findMany({ where: { storeId, id: { in: [...new Set(wanted.values())] } }, select: { id: true } })).map((c) => c.id));
+      let affected = 0;
+      for (const [id, categoryId] of wanted) {
+        if (!okCats.has(categoryId)) continue;
+        const r = await db.item.updateMany({ where: { id, storeId }, data: { categoryId, listedOnline: true } });
+        affected += r.count;
+      }
+      return NextResponse.json({ affected });
+    }
     if (action === "listOnline" || action === "unlistOnline") {
       const r = await db.item.updateMany({ where, data: { listedOnline: action === "listOnline" } });
       return NextResponse.json({ affected: r.count });

@@ -64,12 +64,12 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             {cat && <> / <Link href={`/shop?cat=${cat.slug}`}>{shortCategoryName(cat.name)}</Link></>}
           </nav>
 
-          <div style={{ display: "flex", gap: 56, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <div style={{ flex: "1 1 460px", minWidth: 0 }}>
+          <div style={{ display: "flex", gap: 48, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div style={{ flex: "3 1 520px", minWidth: 0 }}>
               <ItemPhotos photos={item.photoUrls} title={item.title} />
             </div>
 
-            <div style={{ flex: "1 1 360px", minWidth: 0, maxWidth: 540 }}>
+            <div style={{ flex: "2 1 340px", minWidth: 0, maxWidth: 500 }}>
               {item.brand && <p className="cc-brand" style={{ fontSize: 13 }}>{item.brand}</p>}
               <h1 className="cc-h1" style={{ fontSize: "clamp(34px, 4.4vw, 46px)", marginTop: 8 }}>{item.title}</h1>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { printHtml } from "@/lib/print-frame";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
@@ -13,8 +14,6 @@ interface ReceiptModalProps {
 
 export function ReceiptModal({ sale, storeName = "Classic Consigns by KYS", onClose }: ReceiptModalProps) {
   const printReceipt = () => {
-    const win = window.open("", "_blank", "width=400,height=600");
-    if (!win) return;
 
     const items = sale.items || [];
     const rows = items
@@ -27,7 +26,7 @@ export function ReceiptModal({ sale, storeName = "Classic Consigns by KYS", onCl
       )
       .join("");
 
-    win.document.write(`
+    printHtml(`
       <!DOCTYPE html>
       <html>
       <head>
@@ -61,11 +60,9 @@ export function ReceiptModal({ sale, storeName = "Classic Consigns by KYS", onCl
           </tbody>
         </table>
         <div class="footer">Thank you for shopping with us!<br/>Sale #${sale.id?.slice(-8)}</div>
-        <script>window.onload = () => { window.print(); window.close(); }</script>
       </body>
       </html>
     `);
-    win.document.close();
   };
 
   if (!sale) return null;

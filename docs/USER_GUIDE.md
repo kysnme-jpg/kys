@@ -259,10 +259,14 @@ or its SKU):
   bar (**Print KYS tags**), or a consignor's page (**Print all tags** / **Print N
   selected tags**).
   - **Avery tag sheets (95316 / 22806 — 12 tags per sheet, 2" × 2"):** this is the
-    standard setting. A print window opens showing the sheet: choose **Start at
-    spot** (1–12, counting left to right, top to bottom) so you can finish a
-    part-used sheet, then click **Print**. Tags that don't fit continue on the next
-    sheet. The top of each tag is kept clear for the pre-punched string hole.
+    standard setting. A small box asks **where printing starts**: tap the first
+    **empty** square on your sheet (1–12, left to right, top to bottom) so you can
+    finish a part-used sheet, then **Print**. Tags that don't fit continue on the
+    next sheet. The top of each tag is kept clear for the pre-punched string hole.
+  - Printing happens **right in the page** (no pop-up windows), so the browser
+    can't get stuck behind a hidden print window. If you use Windows' own print
+    box (**Print using system dialog**, Ctrl + Shift + P) and it seems to vanish,
+    press **Alt + Tab** to bring it to the front.
   - **In the printer window:** Paper **Letter**, Margins **None**, Scale **100% /
     Actual size**, and paper type **Cardstock** if your printer offers it. Put the
     tag sheet in the tray the right way up (try a plain-paper test first).

@@ -1,5 +1,6 @@
 "use client";
 
+import { printHtml } from "@/lib/print-frame";
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -248,8 +249,6 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
 
   const printReport = () => {
     if (!consignor) return;
-    const win = window.open("", "_blank", "width=800,height=900");
-    if (!win) return;
     const money = (n: number) => formatCurrency(n);
     const esc = (s: any) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
     const itemsRows = consignor.items.map((i: any) => `
@@ -268,7 +267,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
         <td>${esc(p.method)}${p.checkNumber ? ` #${esc(p.checkNumber)}` : ""}</td>
         <td>${esc(p.status)}</td>
       </tr>`).join("") || `<tr><td colspan="4" class="muted">No payouts yet</td></tr>`;
-    win.document.write(`
+    printHtml(`
       <!DOCTYPE html><html><head><title>${esc(consignor.firstName)} ${esc(consignor.lastName)} — Consignor Report</title><style>
         * { box-sizing: border-box; }
         body { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; padding: 32px; max-width: 760px; margin: 0 auto; }
@@ -306,9 +305,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
         <table><thead><tr><th>Date</th><th class="r">Amount</th><th>Method</th><th>Status</th></tr></thead>
         <tbody>${payoutRows}</tbody></table>
         <div class="foot">Classic Consigns by KYS · Report generated ${new Date().toLocaleString()}</div>
-        <script>window.onload=function(){setTimeout(function(){window.print();},250);};</script>
       </body></html>`);
-    win.document.close();
   };
 
   return (

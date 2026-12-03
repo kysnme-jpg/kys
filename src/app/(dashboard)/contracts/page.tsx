@@ -1,5 +1,6 @@
 "use client";
 
+import { printHtml } from "@/lib/print-frame";
 import { useState, useEffect } from "react";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { Button } from "@/components/ui/button";
@@ -44,15 +45,13 @@ export default function ContractsPage() {
   const [resending, setResending] = useState<string | null>(null);
 
   const downloadContract = (c: any) => {
-    const win = window.open("", "_blank", "width=820,height=950");
-    if (!win) return;
     const esc = (s: any) => String(s ?? "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch] as string));
     const name = `${c.consignor?.firstName ?? ""} ${c.consignor?.lastName ?? ""}`.trim();
     const signed = c.status === "SIGNED" && c.signedAt;
     const sig = c.signatureData
       ? `<img src="${c.signatureData}" style="max-height:90px" alt="Signature" />`
       : `<span style="color:#999">Not yet signed</span>`;
-    win.document.write(`
+    printHtml(`
       <!DOCTYPE html><html><head><title>${esc(c.title)} — ${esc(name)}</title><style>
         * { box-sizing: border-box; }
         body { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; padding: 40px; max-width: 760px; margin: 0 auto; line-height: 1.5; }
@@ -79,9 +78,7 @@ export default function ContractsPage() {
         <div class="sig-box">${sig}</div>
         ${signed ? `<div class="signer">Signed by ${esc(name)} on ${new Date(c.signedAt).toLocaleString()}${c.signerIp ? ` · IP: ${esc(c.signerIp)}` : ""}</div>` : ""}
         <div class="foot">${esc(c.store?.name || "Classic Consigns by KYS")} · Downloaded ${new Date().toLocaleString()}</div>
-        <script>window.onload=function(){setTimeout(function(){window.print();},250);};</script>
       </body></html>`);
-    win.document.close();
   };
 
   const resend = async (c: Contract) => {

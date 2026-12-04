@@ -273,6 +273,14 @@ or its SKU):
   - **In the printer window:** Paper **Letter**, Margins **None**, Scale **100% /
     Actual size**, and paper type **Cardstock** if your printer offers it. Put the
     tag sheet in the tray the right way up (try a plain-paper test first).
+  - **If tags print off-centre** (the left column too far right, the right column
+    too far left), the printer is **shrinking the page**. In Chrome's print window
+    open **More settings** and set **Scale** to **Default** or **Custom 100**, never
+    "Fit to printable area". With Windows' own dialog (Ctrl + Shift + P) on the
+    **Canon G3270**: **Preferences → Page Setup → Page Layout: Normal-size** (not
+    Fit-to-Page or Scaled), **Page Size: Letter**; **Main → Media Type: Matte Photo
+    Paper**. The G3270 feeds from the rear tray — load the sheet **printable side
+    up**, one at a time.
   - **Line it up once (Settings → Tag printing):** click **Print alignment test**,
     print it on **plain paper**, lay it on a tag sheet and hold both up to a window.
     The squares should sit on the tags and the small circles on the holes. If it's

@@ -94,10 +94,12 @@ const KYS_TAG_CSS = `
   .kt-barcode svg { width: 92%; height: 0.34in; }
   .kt-code { text-align: center; font-family: monospace; font-size: 6pt; letter-spacing: 1px; }
   /* Pre-punched tags: keep the top clear for the string hole. */
-  .kys-tag.hole { padding-top: 0.34in; }
-  .kys-tag.hole .kt-logo img { height: 0.44in; }
-  .kys-tag.hole .kt-fields { gap: 0.04in; }
-  .kys-tag.hole .kt-barcode svg { height: 0.3in; }
+  /* Avery 95316: hole centre ≈ 0.3" down, ≈ 0.25" across — content starts below it. */
+  .kys-tag.hole { padding-top: 0.47in; padding-bottom: 0.08in; }
+  .kys-tag.hole .kt-logo img { height: 0.36in; }
+  .kys-tag.hole .kt-desc { -webkit-line-clamp: 1; max-height: 0.16in; }
+  .kys-tag.hole .kt-fields { gap: 0.03in; }
+  .kys-tag.hole .kt-barcode svg { height: 0.28in; }
 `;
 
 interface KysTagOptions { blankPrice?: boolean }
@@ -267,7 +269,7 @@ export async function printKysTags(items: LabelData[], opts: KysTagOptions = {})
 export function printTagAlignmentTest(settings?: TagSheetSettings) {
   const s = settings ?? loadTagSettings();
   const box = `<div style="position:relative;width:2in;height:2in;border:1px solid #000">
-      <div style="position:absolute;left:50%;top:0.2in;width:0.19in;height:0.19in;margin-left:-0.095in;margin-top:-0.095in;border:1px solid #b4532a;border-radius:50%"></div>
+      <div style="position:absolute;left:50%;top:0.3in;width:0.25in;height:0.25in;margin-left:-0.125in;margin-top:-0.125in;border:1px solid #b4532a;border-radius:50%"></div>
       <div style="position:absolute;left:50%;top:0.75in;height:0.5in;border-left:1px solid #999"></div>
       <div style="position:absolute;top:50%;left:0.75in;width:0.5in;border-top:1px solid #999"></div>
       <div style="position:absolute;left:0;right:0;bottom:0.35in;text-align:center;font:10px Arial;color:#444">2&quot; × 2&quot; — circle = hole</div>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tag, CheckCircle2, RotateCcw } from "lucide-react";
-import { AVERY_SQUARE_2IN, fitsLetter, loadTagSettings, saveTagSettings, type TagSheetSettings, type SheetType } from "./tag-sheet";
+import { AVERY_SQUARE_2IN, fitsLetter, loadTagSettings, RULER_INCHES, saveTagSettings, scaleFromRuler, type TagSheetSettings, type SheetType } from "./tag-sheet";
 import { printKysTags, printTagAlignmentTest } from "./label-print";
 
 const SHEETS: [SheetType, string, string][] = [
@@ -20,6 +20,8 @@ const SAMPLE = { title: "Sample tag — St. John knit suit", sku: "SAMPLE01", pr
 export function TagPrintSettings() {
   const [s, setS] = useState<TagSheetSettings | null>(null);
   const [saved, setSaved] = useState(false);
+  const [measured, setMeasured] = useState("");
+  const [rulerMsg, setRulerMsg] = useState("");
   useEffect(() => { setS(loadTagSettings()); }, []);
   if (!s) return null;
 
@@ -61,9 +63,29 @@ export function TagPrintSettings() {
               <p className="font-semibold">Line it up once:</p>
               <ol className="list-decimal pl-5 space-y-0.5">
                 <li>Click <strong>Print alignment test</strong> and print it on <strong>plain paper</strong> (Margins: None, Scale: 100%).</li>
-                <li>Lay it on top of a tag sheet and hold both up to a window.</li>
-                <li>If the squares sit a little off the tags, move them with <strong>Nudge</strong> (e.g. 0.05 = about 1/20 inch), then test again.</li>
+                <li><strong>Size check:</strong> measure the ruler line at the top with a ruler — it should be exactly {RULER_INCHES} inches. If it isn&apos;t, type what you measured below. (Squares that fit in the middle but sit inward on the left and right mean the printer is shrinking the page — this fixes it.)</li>
+                <li>Print the test again, lay it on a tag sheet and hold both up to a window.</li>
+                <li>If everything is off by the same small amount, move it with <strong>Nudge</strong> (e.g. 0.05 = about 1/20 inch), then test again.</li>
               </ol>
+            </div>
+            <div className="rounded-xl border-[1.5px] border-line px-4 py-3 space-y-2">
+              <p className="text-[15px] font-semibold text-ink">Printed size</p>
+              <p className="text-[13px] text-[var(--muted)]">
+                Current correction: <strong className="text-ink">{Math.round(s.scale * 1000) / 10}%</strong>{s.scale === 1 ? " (actual size)" : s.scale > 1 ? " — printing larger to make up for a printer that shrinks the page" : " — printing smaller"}
+              </p>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1 text-[13px] text-[var(--muted)]">The {RULER_INCHES}-inch line measured (inches)
+                  <Input type="number" step={0.01} min={4} max={8} value={measured} onChange={(e) => { setMeasured(e.target.value); setRulerMsg(""); }} placeholder="e.g. 5.6" className="w-40" />
+                </label>
+                <Button type="button" onClick={() => {
+                  const next = scaleFromRuler(Number(measured), s.scale);
+                  if (next == null) { setRulerMsg(`That doesn't look right — measure from the 0 mark to the ${RULER_INCHES} mark, in inches (e.g. 5.6).`); return; }
+                  set({ scale: next }); setMeasured("");
+                  setRulerMsg(`Size correction set to ${Math.round(next * 1000) / 10}%. Print the test again — the line should now measure ${RULER_INCHES} inches.`);
+                }}>Fix the size</Button>
+                {s.scale !== 1 && <Button type="button" variant="outline" onClick={() => { set({ scale: 1 }); setRulerMsg("Back to actual size."); }}>Undo size fix</Button>}
+              </div>
+              {rulerMsg && <p className="text-[13px] text-ink">{rulerMsg}</p>}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {inches("nudgeX", "Nudge right (inches, − = left)")}

@@ -17,11 +17,16 @@ export type TagSheetSettings = {
   nudgeY: number;
   /** Keep the top of the tag clear for the pre-punched string hole. */
   holeSpace: boolean;
+  /**
+   * Printed-size correction (1 = actual size). Some printers shrink the page a
+   * little; 1.07 prints 7% larger, around the page centre, to cancel that out.
+   */
+  scale: number;
 };
 
 /** Avery 95316 / 22806: 2" × 2", 3 across × 4 down on US Letter. */
 export const AVERY_SQUARE_2IN: TagSheetSettings = {
-  sheet: "avery", top: 0.75, left: 0.625, gapX: 0.625, gapY: 0.5, nudgeX: 0, nudgeY: 0, holeSpace: true,
+  sheet: "avery", top: 0.75, left: 0.625, gapX: 0.625, gapY: 0.5, nudgeX: 0, nudgeY: 0, holeSpace: true, scale: 1,
 };
 
 export const TAG_SIZE = 2; // inches
@@ -47,6 +52,7 @@ export function normalizeTagSettings(raw: unknown): TagSheetSettings {
     nudgeX: num(r.nudgeX, -0.5, 0.5, 0),
     nudgeY: num(r.nudgeY, -0.5, 0.5, 0),
     holeSpace: typeof r.holeSpace === "boolean" ? r.holeSpace : d.holeSpace,
+    scale: num(r.scale, 0.8, 1.2, 1),
   };
 }
 
@@ -84,3 +90,16 @@ export function slotPosition(s: TagSheetSettings, n: number, start = 1): { page:
 }
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
+
+/** Length of the ruler line on the alignment test page, in inches. */
+export const RULER_INCHES = 6;
+
+/**
+ * The size correction for a ruler that printed `measured` inches long, given
+ * the correction that was in use when it printed.
+ */
+export function scaleFromRuler(measured: number, currentScale = 1): number | null {
+  if (!(measured > 0)) return null;
+  const s = (RULER_INCHES / measured) * currentScale;
+  return s >= 0.8 && s <= 1.2 ? Math.round(s * 1000) / 1000 : null;
+}

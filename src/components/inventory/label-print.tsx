@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Printer, Tag } from "lucide-react";
 import JsBarcode from "jsbarcode";
 import { KYS_LOGO_DATA_URI } from "./kys-logo";
-import { loadTagSettings, PER_SHEET, slotPosition, type TagSheetSettings } from "./tag-sheet";
+import { loadTagSettings, PER_SHEET, RULER_INCHES, slotPosition, type TagSheetSettings } from "./tag-sheet";
 import { printHtml } from "@/lib/print-frame";
 
 interface LabelData {
@@ -144,7 +144,7 @@ function tagHtml(item: LabelData, opts: KysTagOptions, hole: boolean): string {
 }
 
 /** A letter-size document with each tag placed in its sheet square. */
-function sheetDocument(title: string, tags: string[], s: TagSheetSettings, start: number): string {
+function sheetDocument(title: string, tags: string[], s: TagSheetSettings, start: number, extra = ""): string {
   const pages: string[][] = [];
   tags.forEach((html, n) => {
     const pos = slotPosition(s, n, start);
@@ -157,8 +157,10 @@ function sheetDocument(title: string, tags: string[], s: TagSheetSettings, start
     .sheet { position: relative; width: 8.5in; height: 11in; overflow: hidden; break-after: page; page-break-after: always; }
     .sheet:last-child { break-after: auto; page-break-after: auto; }
     .placed { position: absolute; width: 2in; height: 2in; }
+    /* Size correction for printers that shrink the page, around the page centre. */
+    .page { position: absolute; inset: 0; transform: scale(${s.scale}); transform-origin: 50% 50%; }
     ${KYS_TAG_CSS}
-  </style></head><body>${pages.map((p) => `<div class="sheet">${(p || []).join("")}</div>`).join("")}</body></html>`;
+  </style></head><body>${pages.map((p, i) => `<div class="sheet"><div class="page">${i === 0 ? extra : ""}${(p || []).join("")}</div></div>`).join("")}</body></html>`;
 }
 
 /**
@@ -274,7 +276,14 @@ export function printTagAlignmentTest(settings?: TagSheetSettings) {
       <div style="position:absolute;top:50%;left:0.75in;width:0.5in;border-top:1px solid #999"></div>
       <div style="position:absolute;left:0;right:0;bottom:0.35in;text-align:center;font:10px Arial;color:#444">2&quot; × 2&quot; — circle = hole</div>
     </div>`;
-  printHtml(sheetDocument("Tag alignment test", Array.from({ length: PER_SHEET }, () => box), s, 1));
+  // A ruler across the top margin: it should print exactly RULER_INCHES long.
+  // Measuring it tells us how much the printer shrinks or stretches the page.
+  const ticks = Array.from({ length: RULER_INCHES + 1 }, (_, i) =>
+    `<div style="position:absolute;left:${i}in;top:-0.08in;height:0.16in;border-left:1px solid #000"></div>` +
+    `<div style="position:absolute;left:${i}in;top:0.1in;width:0.3in;margin-left:-0.15in;text-align:center;font:9px Arial">${i}</div>`).join("");
+  const ruler = `<div style="position:absolute;left:${(8.5 - RULER_INCHES) / 2}in;top:0.3in;width:${RULER_INCHES}in;border-top:1.5px solid #000">${ticks}
+      <div style="position:absolute;left:0;right:0;top:-0.27in;text-align:center;font:bold 10px Arial">Measure this line with a ruler — it should be exactly ${RULER_INCHES} inches (0 to ${RULER_INCHES})</div></div>`;
+  printHtml(sheetDocument("Tag alignment test", Array.from({ length: PER_SHEET }, () => box), s, 1, ruler));
 }
 
 export function PrintKysTagButton({ item, variant = "outline", size = "sm", blankPrice = false, label = "Print KYS Tag" }: PrintLabelButtonProps & { blankPrice?: boolean; label?: string }) {

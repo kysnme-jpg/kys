@@ -281,11 +281,20 @@ or its SKU):
     Fit-to-Page or Scaled), **Page Size: Letter**; **Main → Media Type: Matte Photo
     Paper**. The G3270 feeds from the rear tray — load the sheet **printable side
     up**, one at a time.
-  - **Line it up once (Settings → Tag printing):** click **Print alignment test**,
-    print it on **plain paper**, lay it on a tag sheet and hold both up to a window.
-    The squares should sit on the tags and the small circles on the holes. If it's
-    a little off, enter a **Nudge** (e.g. `0.05` right, `-0.03` up — inches) and
-    test again. The setting is saved **on that computer** (each printer lines up a
+  - **Line it up once (Settings → Tag printing):** click **Print alignment test**
+    and print it on **plain paper**.
+    1. **Size check first:** measure the ruler line across the top — it should be
+       exactly **6 inches** (0 to 6). If it isn't, type what you measured under
+       **Printed size** and click **Fix the size**. This is the fix when the middle
+       column fits but the left column sits too far right and the right column too
+       far left (the printer is shrinking the page). Print the test again; the line
+       should now measure 6 inches.
+    2. Lay the test on a tag sheet and hold both up to a window. The squares should
+       sit on the tags and the small circles on the holes. If everything is off by
+       the **same** small amount, enter a **Nudge** (e.g. `0.05` right, `-0.03` up —
+       inches) and test again.
+    3. Started over? **Reset to Avery layout** puts every setting back to the
+       standard sheet and actual size. The setting is saved **on that computer** (each printer lines up a
     little differently), so set it up on each computer that prints tags.
   - Settings → Tag printing also has **Plain cardstock** (a grid with cut lines,
     to cut yourself) and **One tag per page** (for a printer that takes single

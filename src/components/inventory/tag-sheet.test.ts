@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AVERY_SQUARE_2IN, fitsLetter, normalizeTagSettings, slotPosition } from "./tag-sheet";
+import { AVERY_SQUARE_2IN, fitsLetter, normalizeTagSettings, scaleFromRuler, slotPosition } from "./tag-sheet";
 
 const A = AVERY_SQUARE_2IN;
 
@@ -39,4 +39,14 @@ describe("normalizeTagSettings", () => {
     expect(s).toMatchObject({ sheet: "plain", top: 3, nudgeX: -0.5, holeSpace: false });
   });
   it("flags a layout that runs off the page", () => expect(fitsLetter({ ...A, top: 2.5 })).toBe(false));
+});
+
+describe("scaleFromRuler", () => {
+  it("corrects a printer that shrinks the page", () => expect(scaleFromRuler(5.58)).toBeCloseTo(1.075, 3));
+  it("builds on the correction already in use", () => expect(scaleFromRuler(5.9, 1.05)).toBeCloseTo(1.068, 3));
+  it("is 1 when the line is exactly right", () => expect(scaleFromRuler(6)).toBe(1));
+  it("refuses impossible measurements", () => {
+    expect(scaleFromRuler(0)).toBeNull();
+    expect(scaleFromRuler(2)).toBeNull();
+  });
 });

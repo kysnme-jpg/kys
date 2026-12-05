@@ -5,6 +5,7 @@ import { getSiteContent, getSiteStore } from "@/lib/site";
 import { todayIn } from "@/lib/day-range";
 import { BOOKABLE_SERVICES, BOOKING_TIMES, SITE_SERVICES, serviceHref } from "@/lib/site-services";
 import { RequestForm } from "@/components/site/interactive";
+import { StylistCards } from "@/components/site/social";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { HoursList, PageHero } from "@/components/site/blocks";
 
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
   description: "Personal styling, wardrobe for shoots and shows, private Sip & Shop parties, ensemble rentals, layaway and vending — book online.",
 };
 
-export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
-  const { service } = await searchParams;
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ service?: string; stylist?: string }> }) {
+  const { service, stylist } = await searchParams;
   const store = await getSiteStore();
   if (!store) redirect("/setup");
   const content = await getSiteContent(store.id);
@@ -43,6 +44,19 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
+      {content.stylists.length > 0 && (
+        <section className="cc-section" style={{ paddingTop: 0 }} aria-labelledby="cc-stylists">
+          <Sparkles count={8} seed={6} />
+          <div className="cc-wrap cc-above">
+            <div className="cc-center" style={{ marginBottom: 32 }}>
+              <p className="cc-eyebrow">Personal shopping &amp; styling</p>
+              <h2 id="cc-stylists" className="cc-h2">Meet our stylists</h2>
+            </div>
+            <StylistCards stylists={content.stylists} />
+          </div>
+        </section>
+      )}
+
       <section id="book" className="cc-section cc-blush" style={{ scrollMarginTop: 20 }}>
         <Sparkles count={12} seed={2} />
         <div className="cc-wrap cc-above" style={{ display: "flex", gap: 48, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -59,7 +73,8 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             </div>
           </div>
           <div className="cc-box" style={{ flex: "1 1 440px" }}>
-            <RequestForm key={initial} kind="SERVICE" services={BOOKABLE_SERVICES.map((s) => s.name)} initialService={initial} today={todayIn(store.timezone)} times={BOOKING_TIMES} />
+            <RequestForm key={`${initial}|${stylist || ""}`} kind="SERVICE" services={BOOKABLE_SERVICES.map((s) => s.name)} initialService={initial} today={todayIn(store.timezone)} times={BOOKING_TIMES}
+              stylists={content.stylists} stylistService={SITE_SERVICES.find((s) => s.slug === "styling")!.name} initialStylist={stylist || ""} />
           </div>
         </div>
       </section>

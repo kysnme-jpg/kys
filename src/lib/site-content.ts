@@ -5,6 +5,13 @@
 export type Quote = { text: string; by: string };
 export type HoursLine = { days: string; hours: string };
 export type SiteEvent = { date: string; title: string; time: string; location: string };
+export type Sponsor = { name: string; kind: string; logo: string; description: string; url: string };
+export type SocialPost = { url: string; caption: string };
+export type Stylist = { name: string; title: string; photo: string; bio: string; specialties: string; instagram: string };
+export type Testimonial = { name: string; text: string; rating: number; date: string; source: string };
+
+export const SPONSOR_KINDS = ["Sponsor", "Marketing partner", "Community partner", "Media"] as const;
+export const TESTIMONIAL_SOURCES = ["Google", "Facebook", "Instagram", "In store", "Email"] as const;
 
 export type SiteContent = {
   heroPhotos: string[];
@@ -26,6 +33,14 @@ export type SiteContent = {
   social: { instagram: string; facebook: string; tiktok: string };
   /** Text new website requests to this number (needs text messages set up). */
   alertPhone: string;
+  sponsors: Sponsor[];
+  /** Links to Facebook / Instagram / TikTok posts, shown on the Sponsorship page. */
+  socialPosts: SocialPost[];
+  stylists: Stylist[];
+  /** Testimonials added by staff (Google reviews can also load automatically). */
+  testimonials: Testimonial[];
+  /** Google Place ID for live reviews (found automatically from the store name and address when blank). */
+  googlePlaceId: string;
 };
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
@@ -79,6 +94,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   social: { instagram: "", facebook: "", tiktok: "" },
   alertPhone: "",
+  sponsors: [],
+  socialPosts: [],
+  stylists: [],
+  testimonials: [],
+  googlePlaceId: "",
 };
 
 const str = (v: unknown, max = 500): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -90,6 +110,24 @@ export function safeMediaUrl(v: unknown): string {
   if (/^\/api\/photos\/[A-Za-z0-9_\-./]+$/.test(s) && !s.includes("..")) return s;
   if (/^https:\/\/[^\s"'<>]+$/.test(s)) return s;
   return "";
+}
+
+export type SocialPlatform = "instagram" | "facebook" | "tiktok";
+
+/** Which platform a post link belongs to (null if it isn't a supported post link). */
+export function socialPlatform(url: string): SocialPlatform | null {
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return null; }
+  if (host === "instagram.com" || host.endsWith(".instagram.com")) return "instagram";
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "tiktok";
+  if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.watch") return "facebook";
+  return null;
+}
+
+/** A Facebook / Instagram / TikTok post link, or "" for anything else. */
+export function socialPostUrl(v: unknown): string {
+  const s = safeLink(v);
+  return s && socialPlatform(s) ? s : "";
 }
 
 /** Only https links (or nothing) for outbound links like social profiles. */
@@ -165,6 +203,50 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
     },
     social: { instagram: safeLink(so.instagram), facebook: safeLink(so.facebook), tiktok: safeLink(so.tiktok) },
     alertPhone: str(r.alertPhone, 30).replace(/[^\d+()\-. ]/g, ""),
+    sponsors: Array.isArray(r.sponsors)
+      ? r.sponsors
+          .map((x: any) => ({
+            name: str(x?.name, 100),
+            kind: (SPONSOR_KINDS as readonly string[]).includes(x?.kind) ? x.kind : "Sponsor",
+            logo: safeMediaUrl(x?.logo),
+            description: str(x?.description, 600),
+            url: safeLink(x?.url),
+          }))
+          .filter((x: Sponsor) => x.name)
+          .slice(0, 60)
+      : d.sponsors,
+    socialPosts: Array.isArray(r.socialPosts)
+      ? r.socialPosts
+          .map((x: any) => ({ url: socialPostUrl(x?.url), caption: str(x?.caption, 200) }))
+          .filter((x: SocialPost) => x.url)
+          .slice(0, 30)
+      : d.socialPosts,
+    stylists: Array.isArray(r.stylists)
+      ? r.stylists
+          .map((x: any) => ({
+            name: str(x?.name, 80),
+            title: str(x?.title, 80),
+            photo: safeMediaUrl(x?.photo),
+            bio: str(x?.bio, 1500),
+            specialties: str(x?.specialties, 200),
+            instagram: safeLink(x?.instagram),
+          }))
+          .filter((x: Stylist) => x.name)
+          .slice(0, 20)
+      : d.stylists,
+    testimonials: Array.isArray(r.testimonials)
+      ? r.testimonials
+          .map((x: any) => ({
+            name: str(x?.name, 80),
+            text: str(x?.text, 1500),
+            rating: Math.max(0, Math.min(5, Math.round(Number(x?.rating) || 0))),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(str(x?.date, 10)) ? str(x?.date, 10) : "",
+            source: (TESTIMONIAL_SOURCES as readonly string[]).includes(x?.source) ? x.source : "In store",
+          }))
+          .filter((x: Testimonial) => x.text)
+          .slice(0, 80)
+      : d.testimonials,
+    googlePlaceId: str(r.googlePlaceId, 200).replace(/[^A-Za-z0-9_-]/g, ""),
   };
 }
 

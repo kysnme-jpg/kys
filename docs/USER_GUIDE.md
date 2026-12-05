@@ -709,6 +709,32 @@ Owners and managers edit everything here; changes go live when you click
   **Hide** takes it off the website without deleting it; the trash can deletes it.
 - **Requests:** see below.
 
+### Sponsorship, Testimonials and Stylists (Website page tabs)
+- **Sponsors & social:** add each **sponsor or partner** — logo, name, type (*Sponsor*,
+  *Marketing partner*, *Community partner* or *Media*), a short description and a
+  link. They appear on the website's **Sponsorship** page, grouped by type, with a
+  **Become a sponsor or partner** button (it opens the booking form on
+  *Sponsorships & partnerships*).
+  - **Posts from Facebook, Instagram and TikTok:** open the post in the app, tap
+    **Share → Copy link**, and paste the link. The post shows on the Sponsorship page
+    exactly as it looks on that platform (photo or video and caption). The post must
+    be **public**. (Showing your whole feed automatically would need each company to
+    approve a connection to your business accounts; pasting links works today.)
+- **Stylists:** add each stylist's **photo, name, title, specialties, bio** and
+  (optionally) Instagram link. The Services page then shows **Meet our stylists**;
+  clicking one opens their profile with a **Book with …** button. When a client books
+  **Personal shopping & styling**, they can pick a stylist (or *No preference*) and see
+  that stylist's photo and short bio; the request — and its email — says who they chose.
+- **Testimonials:** the website's **Testimonials** page shows
+  - your **live Google rating, review count and Google's 5 featured reviews**,
+    refreshed every few hours, with **Read all reviews on Google** and **Leave a
+    Google review** buttons — once Google is connected (see the Admin Guide). The home
+    page rating badge then updates by itself too. Google only shares 5 reviews with
+    websites; the rest stay on Google, one click away.
+  - **testimonials you add** (from emails, Facebook, cards or in person — or a
+    favourite Google review copied in): name, where it came from, stars, date and the
+    words.
+
 ### Requests from the website
 - **Services → Book an appointment:** visitors choose a service (styling,
   wardrobe for shoots & shows, Sip & Shop party, ensemble rental, layaway,

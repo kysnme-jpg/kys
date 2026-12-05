@@ -17,6 +17,7 @@ const opt = (max: number) => z.string().trim().max(max).optional().default("");
 const schema = z.object({
   kind: z.enum(["SERVICE", "HOLD"]),
   service: opt(80),
+  stylist: opt(80),
   itemId: opt(40),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   time: opt(30),
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
       storeId: store.id,
       kind: r.kind,
       service: r.kind === "SERVICE" ? r.service : null,
+      stylist: r.kind === "SERVICE" && r.stylist ? r.stylist : null,
       itemId: r.kind === "HOLD" ? r.itemId : null,
       itemTitle,
       date: r.date ? new Date(`${r.date}T00:00:00.000Z`) : null,
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
   const name = [r.firstName, r.lastName].filter(Boolean).join(" ");
   const when = r.date ? `${prettyDay(r.date)}${r.time ? ` at ${r.time}` : ""}` : r.time || null;
   const contactBy = [notifyEmail && "email", notifyText && "text"].filter(Boolean).join(" & ") || (email ? "email" : "phone call");
-  const details = { storeName: store.name, kind: r.kind, service: saved.service, itemTitle, itemUrl, when, name, email: email || null, phone: r.phone || null, note: r.note || null, contactBy };
+  const details = { storeName: store.name, kind: r.kind, service: saved.service, stylist: saved.stylist, itemTitle, itemUrl, when, name, email: email || null, phone: r.phone || null, note: r.note || null, contactBy };
 
   // Alert the store (email always; text when a number is set on the Website page).
   const content = await getSiteContent(store.id);
@@ -108,7 +110,7 @@ export async function POST(req: NextRequest) {
     );
   }
   if (content.alertPhone) {
-    const what = r.kind === "HOLD" ? `hold: ${itemTitle}` : `booking: ${saved.service}`;
+    const what = r.kind === "HOLD" ? `hold: ${itemTitle}` : `booking: ${saved.service}${saved.stylist ? ` with ${saved.stylist}` : ""}`;
     sends.push(sendSms(content.alertPhone, `New website ${what} — ${name}${when ? `, ${when}` : ""}. ${email || r.phone}`));
   }
   // Confirm to the customer.

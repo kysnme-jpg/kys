@@ -10,6 +10,7 @@ export const SITE_SERVICES: SiteService[] = [
   { slug: "rental", name: "Rent a Classic Consigns ensemble", blurb: "Borrow a complete look for an event, a shoot or a special night out, then bring it back.", cta: "Rent a look", bookable: true },
   { slug: "layaway", name: "45-day layaway", blurb: "Love it but not ready to pay all at once? Hold items over $100 with a deposit and pay over 45 days.", cta: "Ask about layaway", bookable: true },
   { slug: "vending", name: "Vending opportunities", blurb: "Showcase your business at our pop-ups and events. Tell us what you'd like to vend.", cta: "Apply to vend", bookable: true },
+  { slug: "partner", name: "Sponsorships & partnerships", blurb: "Sponsor an event, a fashion show or a community makeover — or partner with the boutique on marketing.", cta: "Partner with us", bookable: true },
 ];
 
 export const BOOKABLE_SERVICES = SITE_SERVICES.filter((s) => s.bookable);

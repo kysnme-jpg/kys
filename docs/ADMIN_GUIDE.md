@@ -95,6 +95,8 @@ Set these on the **app service → Variables** tab. Required unless noted.
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | _Optional._ Turns on text messages for the public website (booking/hold confirmations to customers, new-request alerts to the store). See **Twilio (text messages)** below. |
 | `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID` | _Optional._ The sender for those texts: your Twilio number (`+14435550123`) or a Messaging Service. Texts stay off until one of these and the two above are set. |
 | `SMS_DRY_RUN` | _QA only._ `1` records texts as sent without sending (`EMAIL_DRY_RUN=1` does the same for texts and emails). |
+| `GOOGLE_PLACES_API_KEY` | _Optional._ Shows the live Google rating, review count and Google's 5 featured reviews on the website (Testimonials page and home badge). See **Google reviews** below. |
+| `GOOGLE_PLACES_BASE` | _QA only._ Points the Google reviews lookup at a stand-in server. |
 
 A volume at a mount path (Railway sets `RAILWAY_VOLUME_MOUNT_PATH`) stores
 photos under `<mount>/uploads`. `UPLOAD_DIR` can override the location. The
@@ -414,6 +416,23 @@ MX (mail) records alone** so email keeps working.
    so sign-in and the links in emails use the new address. The old
    `…up.railway.app` address keeps working.
 6. Update the **Website** button on the Google Business Profile to the new address.
+
+### Google reviews (Testimonials page)
+The website reads the store's Google rating and reviews through the **Places API
+(New)**. Google gives websites the overall rating, the review count and **up to 5
+reviews** (its "most relevant"); every review stays visible on Google, which the site
+links to. (Pulling *every* review needs the Google Business Profile API, which
+requires Google's approval of the business and an owner sign-in — a possible later
+step.)
+1. In **Google Cloud Console** (console.cloud.google.com) create a project, add a
+   billing account (Google's monthly free usage easily covers this — the site asks
+   Google at most every few hours), and enable **Places API (New)**.
+2. **APIs & Services → Credentials → Create credentials → API key.** Restrict it to
+   *Places API (New)*.
+3. In Railway set `GOOGLE_PLACES_API_KEY` to that key and redeploy. The Website page →
+   **Testimonials** tab then says **On**.
+4. The store is found on Google from its name and address. If the wrong place shows,
+   paste the store's **Place ID** (Google's *Place ID Finder*) into the Testimonials tab.
 
 ### Twilio (text messages)
 Texts for the website (customer confirmations and the store's new-request

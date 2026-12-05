@@ -13,6 +13,8 @@ const NAV: [string, string][] = [
   ["Consign", "/consign"],
   ["Events", "/events"],
   ["Gallery", "/gallery"],
+  ["Sponsorship", "/sponsorship"],
+  ["Testimonials", "/testimonials"],
   ["About", "/about"],
 ];
 
@@ -125,6 +127,8 @@ export function SiteFooter({ store, content }: { store: SiteStore; content: Site
             <ul>
               <li><Link href="/services">Book an appointment</Link></li>
               <li><Link href="/consign">Consign with us</Link></li>
+              <li><Link href="/testimonials">Testimonials</Link></li>
+              <li><Link href="/sponsorship">Sponsorship</Link></li>
               <li><Link href="/policies">Shipping, returns &amp; privacy</Link></li>
               <li><Link href="/portal/login">Consignor login</Link></li>
               {social.map(([label, url]) => (

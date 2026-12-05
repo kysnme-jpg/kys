@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getBaseUrl();
-  const pages = ["", "/shop", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/book"].map((p) => ({
+  const pages = ["", "/shop", "/about", "/services", "/consign", "/events", "/gallery", "/sponsorship", "/testimonials", "/policies", "/book"].map((p) => ({
     url: `${base}${p || "/"}`,
     changeFrequency: "weekly" as const,
   }));

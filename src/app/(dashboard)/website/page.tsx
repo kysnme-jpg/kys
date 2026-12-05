@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal } from "lucide-react";
-import type { SiteContent } from "@/lib/site-content";
+import type { SiteContent, Sponsor, Stylist, Testimonial } from "@/lib/site-content";
+import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, socialPlatform } from "@/lib/site-content";
 
-type Tab = "photos" | "home" | "hours" | "consign" | "gallery" | "requests";
-const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["gallery", "Gallery"], ["requests", "Requests"]];
+type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests";
+const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"]];
 
 interface GalleryPost { id: string; title: string; description: string | null; mediaUrl: string; mediaType: string; eventDate: string | null; status: string; createdAt: string }
-interface SiteRequest { id: string; kind: string; service: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string }
+interface SiteRequest { id: string; kind: string; service: string | null; stylist?: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string }
 
 async function upload(file: File, kind: "image" | "video" | "pdf" | "audio"): Promise<string> {
   const fd = new FormData();
@@ -85,6 +86,7 @@ export default function WebsitePage() {
   const [c, setC] = useState<SiteContent | null>(null);
   const [canEdit, setCanEdit] = useState(true);
   const [smsReady, setSmsReady] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [counts, setCounts] = useState({ newRequests: 0, listedItems: 0, subscribers: 0, pendingGallery: 0 });
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -96,7 +98,7 @@ export default function WebsitePage() {
     if (t && TABS.some(([k]) => k === t)) setTab(t);
     fetch("/api/site/content").then((r) => r.json()).then((d) => {
       if (d.content) setC(d.content);
-      setCanEdit(!!d.canEdit); setSmsReady(!!d.smsConfigured);
+      setCanEdit(!!d.canEdit); setSmsReady(!!d.smsConfigured); setGoogleReady(!!d.googleConfigured);
       if (d.counts) setCounts(d.counts);
     });
   }, []);
@@ -321,6 +323,141 @@ export default function WebsitePage() {
         </div>
       )}
 
+      {tab === "sponsors" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Sponsors &amp; partners</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown on the website&apos;s <strong>Sponsorship</strong> page, grouped by type. Add a logo, a short description and a link to their website.</p>
+            <div className="flex flex-col gap-4">
+              {c.sponsors.map((sp, i) => {
+                const edit = (patch: Partial<Sponsor>) => update({ sponsors: c.sponsors.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+                return (
+                  <div key={i} className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 rounded-2xl border-[1.5px] border-line p-4">
+                    <PhotoSlot label="Logo" aspect="4 / 3" value={sp.logo} onChange={(u) => edit({ logo: u })} />
+                    <div className="flex flex-col gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Name<Input value={sp.name} onChange={(e) => edit({ name: e.target.value })} placeholder="e.g. Harford Road Bakery" /></label>
+                        <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Type
+                          <select value={sp.kind} onChange={(e) => edit({ kind: e.target.value })} className="h-11 rounded-xl border-[1.5px] border-line bg-surface px-3 text-[16px] text-ink">
+                            {SPONSOR_KINDS.map((k) => <option key={k}>{k}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                      <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Website link (optional)<Input value={sp.url} onChange={(e) => edit({ url: e.target.value })} placeholder="https://…" /></label>
+                      <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Description (optional)
+                        <textarea value={sp.description} onChange={(e) => edit({ description: e.target.value })} rows={2} maxLength={600} className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" />
+                      </label>
+                      <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ sponsors: c.sponsors.filter((_, k) => k !== i) })}><Trash2 className="h-4 w-4 mr-1" /> Remove</Button>
+                    </div>
+                  </div>
+                );
+              })}
+              <Button type="button" variant="outline" className="self-start" onClick={() => update({ sponsors: [...c.sponsors, { name: "", kind: "Sponsor", logo: "", description: "", url: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a sponsor or partner</Button>
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Posts from Facebook, Instagram &amp; TikTok</h2>
+            <p className={`${hint} mt-1 mb-4`}>
+              Paste the link to a post (open the post → Share → Copy link). It appears on the Sponsorship page just as it looks on that platform — photo, video and caption. The post must be public.
+            </p>
+            <div className="flex flex-col gap-3">
+              {c.socialPosts.map((sp, i) => {
+                const kind = sp.url ? socialPlatform(sp.url) : null;
+                return (
+                  <div key={i} className="flex gap-2 flex-wrap sm:flex-nowrap items-start">
+                    <div className="flex-1 min-w-[220px]">
+                      <Input value={sp.url} onChange={(e) => update({ socialPosts: c.socialPosts.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)) })} placeholder="https://www.instagram.com/p/…" />
+                      <p className={`text-[12px] mt-1 ${sp.url && !kind ? "text-[var(--danger-ink)]" : "text-[var(--muted)]"}`}>
+                        {!sp.url ? "Facebook, Instagram or TikTok post link" : kind ? `${kind === "tiktok" ? "TikTok" : kind[0].toUpperCase() + kind.slice(1)} post` : "That isn't a Facebook, Instagram or TikTok post link"}
+                      </p>
+                    </div>
+                    <Input value={sp.caption} onChange={(e) => update({ socialPosts: c.socialPosts.map((x, k) => (k === i ? { ...x, caption: e.target.value } : x)) })} placeholder="Caption (optional)" className="sm:max-w-[260px]" />
+                    <button type="button" aria-label="Remove post" onClick={() => update({ socialPosts: c.socialPosts.filter((_, k) => k !== i) })} className="h-11 w-11 shrink-0 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                );
+              })}
+              {c.socialPosts.length < 30 && <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ socialPosts: [...c.socialPosts, { url: "", caption: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a post link</Button>}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === "stylists" && (
+        <section className={card}>
+          <h2 className={h2}>Stylists</h2>
+          <p className={`${hint} mt-1 mb-4`}>Shown as <strong>Meet our stylists</strong> on the Services page; clicking a stylist opens their profile. When someone books <strong>Personal shopping &amp; styling</strong>, they can choose a stylist, and the request tells you who they picked.</p>
+          <div className="flex flex-col gap-4">
+            {c.stylists.map((st, i) => {
+              const edit = (patch: Partial<Stylist>) => update({ stylists: c.stylists.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+              return (
+                <div key={i} className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-4 rounded-2xl border-[1.5px] border-line p-4">
+                  <PhotoSlot label="Photo" aspect="4 / 5" value={st.photo} onChange={(u) => edit({ photo: u })} />
+                  <div className="flex flex-col gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Name<Input value={st.name} onChange={(e) => edit({ name: e.target.value })} /></label>
+                      <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Title<Input value={st.title} onChange={(e) => edit({ title: e.target.value })} placeholder="e.g. Senior Stylist" /></label>
+                    </div>
+                    <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Specialties<Input value={st.specialties} onChange={(e) => edit({ specialties: e.target.value })} placeholder="e.g. Workwear · Evening looks · Menswear" /></label>
+                    <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Bio
+                      <textarea value={st.bio} onChange={(e) => edit({ bio: e.target.value })} rows={4} maxLength={1500} className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Instagram link (optional)<Input value={st.instagram} onChange={(e) => edit({ instagram: e.target.value })} placeholder="https://www.instagram.com/…" /></label>
+                    <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => update({ stylists: c.stylists.filter((_, k) => k !== i) })}><Trash2 className="h-4 w-4 mr-1" /> Remove stylist</Button>
+                  </div>
+                </div>
+              );
+            })}
+            {c.stylists.length < 20 && <Button type="button" variant="outline" className="self-start" onClick={() => update({ stylists: [...c.stylists, { name: "", title: "", photo: "", bio: "", specialties: "", instagram: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a stylist</Button>}
+          </div>
+        </section>
+      )}
+
+      {tab === "testimonials" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Google reviews</h2>
+            {googleReady ? (
+              <p className={`${hint} mt-1`}>
+                <span className="text-[var(--ok-ink)] font-semibold">On.</span> The Testimonials page and the home page badge show your live Google rating, review count and Google&apos;s 5 featured reviews, refreshed every few hours, with a link to read them all on Google.
+              </p>
+            ) : (
+              <p className={`${hint} mt-1`}>
+                <strong>Not connected yet.</strong> Once a Google Places API key is added (see the Admin Guide), your live rating, review count and Google&apos;s 5 featured reviews appear automatically. Until then the badge uses the numbers on the Home page tab.
+              </p>
+            )}
+            <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)] mt-3 max-w-md">Google Place ID (optional — found automatically from your store name and address)
+              <Input value={c.googlePlaceId} onChange={(e) => update({ googlePlaceId: e.target.value })} placeholder="e.g. ChIJ…" />
+            </label>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Testimonials you add</h2>
+            <p className={`${hint} mt-1 mb-4`}>Kind words from emails, Facebook, cards or in person — shown on the Testimonials page under “From our clients”. You can also copy in a favourite Google review.</p>
+            <div className="flex flex-col gap-4">
+              {c.testimonials.map((t, i) => {
+                const edit = (patch: Partial<Testimonial>) => update({ testimonials: c.testimonials.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+                return (
+                  <div key={i} className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-line p-4">
+                    <textarea value={t.text} onChange={(e) => edit({ text: e.target.value })} rows={3} maxLength={1500} placeholder="What they said" className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" />
+                    <div className="grid grid-cols-2 sm:grid-cols-[1fr_150px_120px_160px_44px] gap-2 items-center">
+                      <Input value={t.name} onChange={(e) => edit({ name: e.target.value })} placeholder="Name (e.g. Tanya R.)" aria-label="Name" />
+                      <select value={t.source} onChange={(e) => edit({ source: e.target.value })} aria-label="Where it came from" className="h-11 rounded-xl border-[1.5px] border-line bg-surface px-3 text-[16px] text-ink">
+                        {TESTIMONIAL_SOURCES.map((x) => <option key={x}>{x}</option>)}
+                      </select>
+                      <select value={String(t.rating)} onChange={(e) => edit({ rating: Number(e.target.value) })} aria-label="Stars" className="h-11 rounded-xl border-[1.5px] border-line bg-surface px-3 text-[16px] text-ink">
+                        <option value="0">No stars</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}
+                      </select>
+                      <Input type="date" value={t.date} onChange={(e) => edit({ date: e.target.value })} aria-label="Date" />
+                      <button type="button" aria-label="Remove testimonial" onClick={() => update({ testimonials: c.testimonials.filter((_, k) => k !== i) })} className="h-11 w-11 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                );
+              })}
+              <Button type="button" variant="outline" className="self-start" onClick={() => update({ testimonials: [...c.testimonials, { name: "", text: "", rating: 5, date: "", source: "Google" }] })}><Plus className="h-4 w-4 mr-1" /> Add a testimonial</Button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {tab === "gallery" && <GalleryTab />}
       {tab === "requests" && <RequestsTab onCount={(n) => setCounts((x) => ({ ...x, newRequests: n }))} />}
 
@@ -481,7 +618,7 @@ function RequestsTab({ onCount }: { onCount: (n: number) => void }) {
           {rows.map((r) => (
             <div key={r.id} className="py-4 flex gap-4 flex-wrap items-start">
               <div className="flex-1 min-w-[240px]">
-                <p className="text-[13px] font-bold uppercase tracking-wide text-accent">{r.kind === "HOLD" ? "Hold request" : r.service}</p>
+                <p className="text-[13px] font-bold uppercase tracking-wide text-accent">{r.kind === "HOLD" ? "Hold request" : r.service}{r.stylist ? ` · with ${r.stylist}` : ""}</p>
                 <p className="text-[17px] font-semibold text-ink">{r.firstName} {r.lastName}{r.kind === "HOLD" && r.itemTitle ? <span className="font-normal"> · {r.itemId ? <a href={`/item/${r.itemId}`} target="_blank" rel="noopener noreferrer" className="underline">{r.itemTitle}</a> : r.itemTitle}</span> : null}</p>
                 {(r.date || r.time) && <p className="text-[15px] text-ink">Requested: {r.date ? new Date(r.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) : ""}{r.time ? ` at ${r.time}` : ""}</p>}
                 <p className="text-[15px] text-ink">

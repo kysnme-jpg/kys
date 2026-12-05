@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { normalizeSiteContent, WEBSITE_SUBSCRIBER_TAG } from "@/lib/site-content";
 import { ensureWebsiteCategories, getSiteContent } from "@/lib/site";
 import { smsConfigured } from "@/lib/sms";
+import { googleReviewsConfigured } from "@/lib/google-reviews";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,7 @@ export async function GET() {
     content,
     canEdit: canEdit(s.role),
     smsConfigured: smsConfigured(),
+    googleConfigured: googleReviewsConfigured(),
     counts: { newRequests, listedItems, subscribers, pendingGallery },
   });
 }

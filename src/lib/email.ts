@@ -798,6 +798,7 @@ type SiteRequestEmail = {
   storeName: string;
   kind: "SERVICE" | "HOLD";
   service?: string | null;
+  stylist?: string | null;
   itemTitle?: string | null;
   itemUrl?: string | null;
   when?: string | null;
@@ -813,6 +814,7 @@ const requestRows = (r: SiteRequestEmail) => {
     value ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;width:130px;vertical-align:top">${label}</td><td style="padding:6px 0;color:#111827;font-size:14px">${escHtml(value)}</td></tr>` : "";
   return `<table width="100%" style="background:#f3f4f6;border-radius:8px;padding:16px;margin:16px 0;border-collapse:collapse">
     ${row(r.kind === "HOLD" ? "Item" : "Service", r.kind === "HOLD" ? r.itemTitle : r.service)}
+    ${row("Stylist", r.stylist)}
     ${row("Requested time", r.when)}
     ${row("Name", r.name)}
     ${row("Email", r.email)}

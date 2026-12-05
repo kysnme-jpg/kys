@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LOGO } from "@/components/site/logo";
+import { StylistProfile } from "@/components/site/social";
+import type { Stylist } from "@/lib/site-content";
 
 const STAR = "M12 0c.9 6.3 5.7 11.1 12 12-6.3.9-11.1 5.7-12 12-.9-6.3-5.7-11.1-12-12C6.3 11.1 11.1 6.3 12 0z";
 const POPUP_KEY = "cc.popupSeen";
@@ -246,15 +248,21 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
 
 // ─── Booking / hold request ──────────────────────────────────────────────────
 
-export function RequestForm({ kind, services = [], initialService = "", itemId, itemTitle, today, times = [] }: {
+export function RequestForm({ kind, services = [], initialService = "", itemId, itemTitle, today, times = [], stylists = [], stylistService = "", initialStylist = "" }: {
   kind: "SERVICE" | "HOLD";
   services?: string[];
   initialService?: string;
+  /** Stylists to choose from when the service is `stylistService`. */
+  stylists?: Stylist[];
+  stylistService?: string;
+  initialStylist?: string;
   itemId?: string;
   itemTitle?: string;
   today: string;
   times?: string[];
 }) {
+  const [stylist, setStylist] = useState(stylists.some((x) => x.name === initialStylist) ? initialStylist : "");
+  const [profile, setProfile] = useState<Stylist | null>(null);
   const [f, setF] = useState({ service: initialService || services[0] || "", date: "", time: "", firstName: "", lastName: "", email: "", phone: "", note: "", website: "" });
   const [byEmail, setByEmail] = useState(true);
   const [byText, setByText] = useState(false);
@@ -266,7 +274,8 @@ export function RequestForm({ kind, services = [], initialService = "", itemId, 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError("");
-    const r = await post("/api/site/request", { kind, itemId, ...f, notifyEmail: byEmail, notifyText: byText });
+    const withStylist = kind === "SERVICE" && f.service === stylistService && stylist ? { stylist } : {};
+    const r = await post("/api/site/request", { kind, itemId, ...f, ...withStylist, notifyEmail: byEmail, notifyText: byText });
     setBusy(false);
     if (!r.ok) { setError(r.error || ""); return; }
     setDone(true);
@@ -290,6 +299,31 @@ export function RequestForm({ kind, services = [], initialService = "", itemId, 
             {services.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
+      )}
+      {kind === "SERVICE" && stylists.length > 0 && f.service === stylistService && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <label className="cc-label" htmlFor={id("stylist")}>Stylist
+            <select id={id("stylist")} className="cc-select" value={stylist} onChange={(e) => setStylist(e.target.value)}>
+              <option value="">No preference</option>
+              {stylists.map((x) => <option key={x.name} value={x.name}>{x.name}{x.title ? ` — ${x.title}` : ""}</option>)}
+            </select>
+          </label>
+          {(() => {
+            const x = stylists.find((y) => y.name === stylist);
+            return x ? (
+              <div className="cc-stylist-pick">
+                {x.photo ? <img src={x.photo} alt="" /> : null}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontWeight: 600 }}>{x.name}</p>
+                  {x.title && <p style={{ margin: "2px 0 0", fontSize: 14, color: "var(--cc-muted)" }}>{x.title}</p>}
+                  {x.bio && <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--cc-body)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{x.bio}</p>}
+                </div>
+                <button type="button" className="cc-btn cc-btn-outline" style={{ minHeight: 44, padding: "0 16px" }} onClick={() => setProfile(x)}>View profile</button>
+              </div>
+            ) : null;
+          })()}
+          {profile && <StylistProfile stylist={profile} onClose={() => setProfile(null)} />}
+        </div>
       )}
       {kind === "SERVICE" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>

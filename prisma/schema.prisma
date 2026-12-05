@@ -921,6 +921,7 @@ model SiteRequest {
   store       Store     @relation(fields: [storeId], references: [id])
   kind        String    // SERVICE | HOLD
   service     String?
+  stylist     String?   // chosen stylist, for personal shopping & styling
   itemId      String?
   itemTitle   String?
   date        DateTime? // requested day (date-only, UTC midnight)

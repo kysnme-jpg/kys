@@ -22,7 +22,7 @@ const PUBLIC_PATHS = [
   "/portal", "/api/portal", "/dealer", "/api/dealer",
   "/api/webhooks/shopify", // verifies Shopify's signature itself (fail-closed)
   // The public website (anyone can browse; its two forms are rate-limited).
-  "/", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/item",
+  "/", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/item", "/sponsorship", "/testimonials",
   "/api/site/subscribe", "/api/site/request", "/robots.txt", "/sitemap.xml",
 ];
 

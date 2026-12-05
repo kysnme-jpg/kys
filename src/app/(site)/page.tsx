@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSiteContent, getSiteStore } from "@/lib/site";
 import { newArrivals } from "@/lib/site-shop";
+import { getGoogleReviews } from "@/lib/google-reviews";
 import { upcomingEvents } from "@/lib/site-content";
 import { todayIn } from "@/lib/day-range";
 import { SITE_SERVICES, serviceHref } from "@/lib/site-services";
@@ -30,6 +31,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     db.galleryPost.findMany({ where: { storeId: store.id, status: "PUBLISHED" }, orderBy: [{ eventDate: "desc" }, { createdAt: "desc" }], take: 3 }),
   ]);
   const events = upcomingEvents(content.events, todayIn(store.timezone)).slice(0, 3);
+  // Live Google rating when set up; otherwise the numbers typed on the Website page.
+  const live = await getGoogleReviews({ placeId: content.googlePlaceId, query: `${store.name}, ${store.address || "Baltimore, MD"}` });
+  const rating = live?.rating != null ? live.rating.toFixed(1) : content.google.rating;
+  const reviewCount = live?.count != null ? String(live.count) : content.google.reviewCount;
 
   const quotes = content.quotes;
   const QUOTE_SECONDS = 7;
@@ -70,10 +75,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginTop: 34 }}>
             {content.musicUrl && <MusicButton src={content.musicUrl} />}
-            {content.google.rating && (
-              <a className="cc-rating" href={content.google.url || undefined} target="_blank" rel="noopener noreferrer">
+            {rating && (
+              <a className="cc-rating" href="/testimonials">
                 <span className="cc-stars" aria-hidden="true">★★★★★</span>
-                <span>{content.google.rating} on Google{content.google.reviewCount ? ` · ${content.google.reviewCount} reviews` : ""}</span>
+                <span>{rating} on Google{reviewCount ? ` · ${reviewCount} reviews` : ""}</span>
               </a>
             )}
           </div>

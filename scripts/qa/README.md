@@ -45,7 +45,10 @@ PDF; video byte ranges), the shop by category with retail/savings, search and
 sort, item pages (unlisted 404, sold), email sign-ups (tags, duplicates, spam
 trap), booking and hold requests (validation, emails, handled), the gallery, and
 the spam limit. Needs `EMAIL_DRY_RUN=1`, and a freshly started app (the spam limit
-remembers earlier runs).
+remembers earlier runs). It also covers the Sponsorship and Testimonials pages,
+stylists and social posts; to include the live Google reviews checks, start the app
+with `GOOGLE_PLACES_API_KEY=qa GOOGLE_PLACES_BASE=http://127.0.0.1:3099` (the suite
+runs a stand-in Google on port 3099).
 
 Set `QA_BASE_URL` to use a different port. Every script prints `PASS`/`FAIL`
 lines and a summary; `05` is informational (it reports, it does not assert).

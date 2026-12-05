@@ -2,6 +2,16 @@
 // the staff Website manager. Needs EMAIL_DRY_RUN=1 (no real emails/texts).
 import { BASE, Session, check, section, summary, short } from "./lib.mjs";
 import fs from "node:fs";
+import http from "node:http";
+
+// A stand-in for Google Places, used when the app runs with
+// GOOGLE_PLACES_API_KEY=qa and GOOGLE_PLACES_BASE=http://127.0.0.1:3099.
+const googleMock = http.createServer((req, res) => {
+  res.setHeader("content-type", "application/json");
+  if (req.url.includes("searchText")) return res.end(JSON.stringify({ places: [{ id: "QA_PLACE" }] }));
+  res.end(JSON.stringify({ rating: 4.9, userRatingCount: 131, googleMapsUri: "https://maps.google.com/?cid=qa",
+    reviews: [{ rating: 5, text: { text: "QA-GOOGLE-REVIEW Wonderful boutique and kind staff." }, relativePublishTimeDescription: "a week ago", authorAttribution: { displayName: "Gina G." } }] }));
+}).listen(3099);
 const state = JSON.parse(fs.readFileSync(new URL("./state.json", import.meta.url)));
 const o = new Session("o"); o.jar = new Map(state.ownerJar);
 const anon = () => new Session("anon");
@@ -24,7 +34,7 @@ section("Public pages");
 r = await anon().get("/");
 check("home page is public (no login redirect)", r.status === 200 && /Classic style, consciously consigned/.test(r.text), short(r));
 check("home shows the hours", /11 am – 7 pm/.test(r.text) && /12 pm – 5 pm/.test(r.text));
-check("home shows the Google rating badge", /4\.9 on Google · 128 reviews/.test(txt(r)));
+check("home shows the Google rating badge", /4\.9 on Google · 1(28|31) reviews/.test(txt(r)));
 for (const p of ["/shop", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/robots.txt", "/sitemap.xml"]) {
   r = await anon().get(p);
   check(`${p} loads publicly`, r.status === 200, short(r));
@@ -68,6 +78,44 @@ r = await anon().get("/events");
 check("upcoming events show; past events don't", /QA Spring Fashion Show/.test(r.text) && !/QA Old Event/.test(r.text));
 r = await anon().get("/consign");
 check("consign lists come from the manager", /QA designer handbags/.test(r.text));
+
+section("Sponsorship, testimonials & stylists");
+r = await o.get("/api/site/content");
+const googleOn = !!r.json?.googleConfigured;
+r = await o.put("/api/site/content", {
+  content: {
+    ...r.json.content,
+    sponsors: [
+      { name: "QA Harford Bakery", kind: "Sponsor", logo: img.json.url, description: "Sweet treats at every Sip & Shop.", url: "https://example.com/bakery" },
+      { name: "QA Radio", kind: "Media", logo: "", description: "", url: "javascript:alert(1)" },
+    ],
+    socialPosts: [
+      { url: "https://www.instagram.com/p/QA123/", caption: "QA-IG-CAPTION" },
+      { url: "https://www.tiktok.com/@kys/video/7300000000000000001", caption: "" },
+      { url: "https://evil.example.com/p/1", caption: "QA-BAD-POST" },
+    ],
+    stylists: [{ name: "QA Simone", title: "Senior Stylist", photo: img.json.url, bio: "QA-STYLIST-BIO Twenty years dressing Baltimore.", specialties: "Workwear", instagram: "" }],
+    testimonials: [{ name: "QA Tanya", text: "QA-TESTIMONIAL Found my interview suit here!", rating: 5, date: "2026-11-02", source: "Email" }],
+  },
+});
+check("sponsors, posts, stylists and testimonials save", r.status === 200 && r.json.content.sponsors.length === 2 && r.json.content.stylists.length === 1, short(r));
+check("only Facebook/Instagram/TikTok post links are kept", r.json.content.socialPosts.length === 2 && !JSON.stringify(r.json.content).includes("QA-BAD-POST"));
+check("unsafe sponsor links are dropped", r.json.content.sponsors[1].url === "");
+r = await anon().get("/sponsorship");
+check("Sponsorship page shows sponsors by type", r.status === 200 && r.text.includes("QA Harford Bakery") && r.text.includes("In the media") && r.text.includes("QA Radio"), short(r));
+check("…and the social posts as embeds", r.text.includes("instagram-media") && r.text.includes("tiktok-embed") && r.text.includes("QA-IG-CAPTION"));
+r = await anon().get("/testimonials");
+check("Testimonials page shows staff-added testimonials", r.status === 200 && r.text.includes("QA-TESTIMONIAL"), short(r));
+if (googleOn) {
+  check("…and live Google reviews", r.text.includes("QA-GOOGLE-REVIEW") && r.text.includes("Gina G."));
+  check("…with the live rating and count", /4\.9<\/strong> on Google · 131 reviews/.test(txt(r)));
+} else {
+  console.log("  (skipped live Google checks — start the app with GOOGLE_PLACES_API_KEY=qa GOOGLE_PLACES_BASE=http://127.0.0.1:3099)");
+}
+r = await anon().get("/services?service=styling&stylist=QA%20Simone");
+check("Services page introduces the stylists", r.text.includes("Meet our stylists") && r.text.includes("QA Simone"));
+r = await anon().get("/");
+check("the menu has Sponsorship and Testimonials", r.text.includes('href="/sponsorship"') && r.text.includes('href="/testimonials"'));
 
 section("Uploads");
 const pdf = await upload(Buffer.from("%PDF-1.4\n%QA\n"), "application/pdf", "agreement.pdf", "pdf");
@@ -143,6 +191,9 @@ r = await o.get("/api/site/content");
 check("the manager counts sign-ups", r.json?.counts?.subscribers >= 1, JSON.stringify(r.json?.counts));
 
 section("Booking & hold requests");
+r = await anon().post("/api/site/request", { kind: "SERVICE", service: "Personal shopping & styling", stylist: "QA Simone", firstName: "Sty", email: "sty@example.com" });
+check("a styling booking can name a stylist", r.status === 201, short(r));
+
 const today = new Date().toISOString().slice(0, 10);
 r = await anon().post("/api/site/request", { kind: "SERVICE", service: "Personal shopping & styling", firstName: "Ana" });
 check("needs an email or phone", r.status === 400, short(r));
@@ -157,6 +208,7 @@ check("holds only for items on the website", r.status === 404, short(r));
 r = await o.get("/api/site/requests?status=NEW");
 const reqs = r.json?.requests || [];
 const booking = reqs.find((x) => x.firstName === "Ana");
+check("the stylist is saved on the request", reqs.some((x) => x.firstName === "Sty" && x.stylist === "QA Simone"), JSON.stringify(reqs.find((x) => x.firstName === "Sty")));
 check("staff see both requests", !!booking && reqs.some((x) => x.kind === "HOLD" && x.itemTitle?.includes("QA Silk Wrap Dress")), JSON.stringify(reqs).slice(0, 200));
 check("the booking keeps day, time and contact choices", booking?.time === "2:00 pm" && booking?.notifyText === true && booking?.date?.startsWith("2099-06-01"));
 r = await o.get("/api/email-log");
@@ -197,3 +249,4 @@ for (let i = 0; i < 12 && !limited; i++) {
 }
 check("too many requests from one place are turned away", limited);
 summary();
+googleMock.close();

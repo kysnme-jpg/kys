@@ -50,3 +50,17 @@ describe("scaleFromRuler", () => {
     expect(scaleFromRuler(2)).toBeNull();
   });
 });
+
+describe("per-column and per-row fine-tuning", () => {
+  const s = { ...A, colAdjust: [0, 0.12, 0.24], rowAdjust: [0, 0, 0, -0.1] };
+  it("moves only that column", () => {
+    expect(slotPosition(s, 0).x).toBe(0.625);
+    expect(slotPosition(s, 1).x).toBe(3.37);
+    expect(slotPosition(s, 2).x).toBe(6.115);
+  });
+  it("moves only that row", () => {
+    expect(slotPosition(s, 9).y).toBe(8.15);
+    expect(slotPosition(s, 3).y).toBe(3.25);
+  });
+  it("defaults to no adjustment", () => expect(normalizeTagSettings({}).colAdjust).toEqual([0, 0, 0]));
+});

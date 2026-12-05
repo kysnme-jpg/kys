@@ -91,6 +91,24 @@ export function TagPrintSettings() {
               {inches("nudgeX", "Nudge right (inches, − = left)")}
               {inches("nudgeY", "Nudge down (inches, − = up)")}
             </div>
+            <div className="rounded-xl border-[1.5px] border-line px-4 py-3 space-y-3">
+              <p className="text-[15px] font-semibold text-ink">Fine-tune one column or row</p>
+              <p className="text-[13px] text-[var(--muted)]">If only one column (or row) is off, move just that one. Inches — e.g. <strong>0.1</strong> moves a column right (− = left) or a row down (− = up).</p>
+              <div className="grid grid-cols-3 gap-3">
+                {["Left column", "Middle column", "Right column"].map((label, i) => (
+                  <label key={label} className="flex flex-col gap-1 text-[13px] text-[var(--muted)]">{label}
+                    <Input type="number" step={0.01} value={String(s.colAdjust[i] ?? 0)} onChange={(e) => set({ colAdjust: s.colAdjust.map((v, k) => (k === i ? (e.target.value === "" ? 0 : Number(e.target.value)) : v)) })} />
+                  </label>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {["Top row", "2nd row", "3rd row", "Bottom row"].map((label, i) => (
+                  <label key={label} className="flex flex-col gap-1 text-[13px] text-[var(--muted)]">{label}
+                    <Input type="number" step={0.01} value={String(s.rowAdjust[i] ?? 0)} onChange={(e) => set({ rowAdjust: s.rowAdjust.map((v, k) => (k === i ? (e.target.value === "" ? 0 : Number(e.target.value)) : v)) })} />
+                  </label>
+                ))}
+              </div>
+            </div>
             <details className="text-[14px]">
               <summary className="cursor-pointer text-[var(--muted)] min-h-11 flex items-center">Sheet measurements (only change for a different tag sheet)</summary>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">

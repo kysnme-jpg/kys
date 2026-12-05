@@ -293,7 +293,10 @@ or its SKU):
        sit on the tags and the small circles on the holes. If everything is off by
        the **same** small amount, enter a **Nudge** (e.g. `0.05` right, `-0.03` up —
        inches) and test again.
-    3. Started over? **Reset to Avery layout** puts every setting back to the
+    3. **Only one column or row off?** Under **Fine-tune one column or row**, move
+       just that one: e.g. **Right column `0.2`** moves the right column 0.2" to the
+       right (− = left); a row value moves that row down (− = up).
+    4. Started over? **Reset to Avery layout** puts every setting back to the
        standard sheet and actual size. The setting is saved **on that computer** (each printer lines up a
     little differently), so set it up on each computer that prints tags.
   - Settings → Tag printing also has **Plain cardstock** (a grid with cut lines,

@@ -22,11 +22,15 @@ export type TagSheetSettings = {
    * little; 1.07 prints 7% larger, around the page centre, to cancel that out.
    */
   scale: number;
+  /** Fine-tune each column (left, middle, right) — inches, + = right. */
+  colAdjust: number[];
+  /** Fine-tune each row (top … bottom) — inches, + = down. */
+  rowAdjust: number[];
 };
 
 /** Avery 95316 / 22806: 2" × 2", 3 across × 4 down on US Letter. */
 export const AVERY_SQUARE_2IN: TagSheetSettings = {
-  sheet: "avery", top: 0.75, left: 0.625, gapX: 0.625, gapY: 0.5, nudgeX: 0, nudgeY: 0, holeSpace: true, scale: 1,
+  sheet: "avery", top: 0.75, left: 0.625, gapX: 0.625, gapY: 0.5, nudgeX: 0, nudgeY: 0, holeSpace: true, scale: 1, colAdjust: [0, 0, 0], rowAdjust: [0, 0, 0, 0],
 };
 
 export const TAG_SIZE = 2; // inches
@@ -53,6 +57,8 @@ export function normalizeTagSettings(raw: unknown): TagSheetSettings {
     nudgeY: num(r.nudgeY, -0.5, 0.5, 0),
     holeSpace: typeof r.holeSpace === "boolean" ? r.holeSpace : d.holeSpace,
     scale: num(r.scale, 0.8, 1.2, 1),
+    colAdjust: Array.from({ length: COLS }, (_, i) => num(Array.isArray(r.colAdjust) ? r.colAdjust[i] : 0, -0.5, 0.5, 0)),
+    rowAdjust: Array.from({ length: ROWS }, (_, i) => num(Array.isArray(r.rowAdjust) ? r.rowAdjust[i] : 0, -0.5, 0.5, 0)),
   };
 }
 
@@ -84,8 +90,8 @@ export function slotPosition(s: TagSheetSettings, n: number, start = 1): { page:
   return {
     page,
     spot: spot + 1,
-    x: round(s.left + col * (TAG_SIZE + s.gapX) + s.nudgeX),
-    y: round(s.top + row * (TAG_SIZE + s.gapY) + s.nudgeY),
+    x: round(s.left + col * (TAG_SIZE + s.gapX) + s.nudgeX + (s.colAdjust?.[col] ?? 0)),
+    y: round(s.top + row * (TAG_SIZE + s.gapY) + s.nudgeY + (s.rowAdjust?.[row] ?? 0)),
   };
 }
 

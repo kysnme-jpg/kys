@@ -116,7 +116,14 @@ export default function InventoryPage() {
   const toggleSort = (k: SortKey) => { if (sortKey === k) setSortDir((d) => (d === "asc" ? "desc" : "asc")); else { setSortKey(k); setSortDir("asc"); } };
   const SortIcon = ({ k }: { k: SortKey }) => sortKey !== k ? <ArrowUpDown className="h-3 w-3 opacity-40" /> : sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
   const toggleOne = (id: string) => setSelected((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(filtered.map((i) => i.id)));
+  // Select all / none of what's shown — ticks on items hidden by a search stay,
+  // so tags for several consignors can be gathered onto one sheet.
+  const toggleAll = () => setSelected((p) => {
+    const n = new Set(p);
+    for (const i of filtered) { if (allSelected) n.delete(i.id); else n.add(i.id); }
+    return n;
+  });
+  const hiddenSelected = useMemo(() => { const shown = new Set(filtered.map((i) => i.id)); return [...selected].filter((id) => !shown.has(id)).length; }, [selected, filtered]);
   const clearSel = () => setSelected(new Set());
 
   const saveEdit = async () => {
@@ -227,11 +234,11 @@ export default function InventoryPage() {
 
       {selected.size > 0 && (
         <div className="flex items-center gap-2 bg-indigo-600 text-white rounded-xl px-4 py-2.5 sticky top-2 z-10 shadow-lg flex-wrap">
-          <span className="text-sm font-medium">{selected.size} selected</span>
+          <span className="text-sm font-medium">{selected.size} selected{hiddenSelected > 0 ? ` (${hiddenSelected} not shown by this search)` : ""}</span>
           <div className="flex-1" />
           <label className="flex items-center gap-1.5 text-sm cursor-pointer select-none" title="Leave the price blank on tags to write it in by hand"><input type="checkbox" checked={kysBlankPrice} onChange={(e) => setKysBlankPrice(e.target.checked)} className="h-3.5 w-3.5 rounded" /> Blank $</label>
-          <button onClick={() => printKysTags(filtered.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined, consignor: i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}` : undefined })), { blankPrice: kysBlankPrice })} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Print KYS tags</button>
-          <button onClick={() => printLabels(filtered.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined })))} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" /> Print labels</button>
+          <button onClick={() => printKysTags(rows.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined, consignor: i.consignor ? `${i.consignor.firstName} ${i.consignor.lastName}` : undefined })), { blankPrice: kysBlankPrice })} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Print KYS tags</button>
+          <button onClick={() => printLabels(rows.filter((i) => selected.has(i.id)).map((i) => ({ title: i.title, sku: i.sku, barcode: i.barcode, price: i.price, size: i.size || undefined, brand: i.brand || undefined, condition: i.condition || undefined })))} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" /> Print labels</button>
           <button onClick={() => setBulkMdOpen(true)} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Markdown %</button>
           <button onClick={() => setAssignOpen(true)} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5 flex items-center gap-1.5 font-semibold"><Globe className="h-3.5 w-3.5" /> Add to website…</button>
           <button onClick={() => bulk("unlistOnline")} className="text-sm bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5">Take off website</button>
@@ -360,7 +367,7 @@ export default function InventoryPage() {
 
       <WebsiteAssignModal
         open={assignOpen}
-        items={assignOpen ? filtered.filter((i) => selected.has(i.id)) : []}
+        items={assignOpen ? rows.filter((i) => selected.has(i.id)) : []}
         onClose={() => setAssignOpen(false)}
         onDone={(n) => { setAssignOpen(false); setAssignMsg(`${n} item${n === 1 ? "" : "s"} added to the website.`); setTimeout(() => setAssignMsg(""), 6000); load(); }}
       />

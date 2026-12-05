@@ -302,6 +302,13 @@ or its SKU):
   - Settings → Tag printing also has **Plain cardstock** (a grid with cut lines,
     to cut yourself) and **One tag per page** (for a printer that takes single
     2" × 2" tags), plus **Print a sample tag**.
+  - **Tags for several consignors on one sheet:** in **Inventory**, search for the
+    first consignor and tick the items you want, then search for the next consignor
+    and tick theirs, and so on — ticks stay when you change the search (the bar shows
+    e.g. "5 selected (3 not shown by this search)"). Then click **Print KYS tags**:
+    all ticked items print together, filling the sheet. Or print one consignor's
+    tags, then the next consignor's on the same sheet by starting at the first empty
+    square.
   - **Print only the tags you pick:** on a consignor's page, the **Items** tab
     has a **checkbox on every item**. Tick the ones you want (or **Select all**),
     then click **Print N selected tags**. Only active items can be ticked; **Clear**

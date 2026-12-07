@@ -47,8 +47,24 @@ export async function GET(req: NextRequest) {
     omit: { portalPassword: false }, // read only to report whether a login exists
     orderBy: { lastName: "asc" },
   });
+  // Per-consignor counts for the list's "Show" dropdown: items still in the
+  // store, ones past their consignment period, and ones asked back via the portal.
+  const ids = consignors.map((c) => c.id);
+  const countBy = async (where: object) => {
+    const g = await db.item.groupBy({ by: ["consignorId"], where: { storeId, consignorId: { in: ids }, status: "ACTIVE", ...where }, _count: { _all: true } });
+    return new Map(g.map((r) => [r.consignorId, r._count._all]));
+  };
+  const [inStore, expired, askedBack] = ids.length
+    ? await Promise.all([countBy({}), countBy({ expiresAt: { lt: new Date() } }), countBy({ returnRequestedAt: { not: null } })])
+    : [new Map(), new Map(), new Map()];
   // Never send the hash — only whether a portal login has been set up.
-  const safeConsignors = consignors.map(({ portalPassword, ...c }) => ({ ...c, portalLoginSet: !!portalPassword }));
+  const safeConsignors = consignors.map(({ portalPassword, ...c }) => ({
+    ...c,
+    portalLoginSet: !!portalPassword,
+    inStoreCount: inStore.get(c.id) || 0,
+    expiredCount: expired.get(c.id) || 0,
+    returnRequestedCount: askedBack.get(c.id) || 0,
+  }));
 
   return NextResponse.json({ consignors: safeConsignors });
 }

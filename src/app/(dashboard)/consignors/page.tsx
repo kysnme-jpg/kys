@@ -40,7 +40,38 @@ interface Consignor {
   address?: string | null;
   createdAt: string;
   _count?: { items: number };
+  inStoreCount?: number;
+  expiredCount?: number;
+  returnRequestedCount?: number;
 }
+
+// The "Show" dropdown: which consignors to review.
+const SHOW_GROUPS: { label: string; options: { key: string; label: string; test: (c: Consignor) => boolean }[] }[] = [
+  { label: "Money", options: [
+    { key: "owed", label: "Owed money", test: (c) => c.balance > 0.004 },
+    { key: "paid-up", label: "Nothing owed", test: (c) => c.balance <= 0.004 },
+  ] },
+  { label: "Items", options: [
+    { key: "in-store", label: "Have items in the store", test: (c) => (c.inStoreCount || 0) > 0 },
+    { key: "no-items", label: "No items in the store", test: (c) => (c.inStoreCount || 0) === 0 },
+    { key: "expired", label: "Items past their consignment period", test: (c) => (c.expiredCount || 0) > 0 },
+    { key: "asked-back", label: "Asked for items back", test: (c) => (c.returnRequestedCount || 0) > 0 },
+  ] },
+  { label: "Portal", options: [
+    { key: "portal-on", label: "Portal on (logged in)", test: (c) => c.portalEnabled && !!c.portalLoginSet },
+    { key: "no-login", label: "Portal on — no login sent", test: (c) => c.portalEnabled && !c.portalLoginSet },
+    { key: "portal-off", label: "Portal off", test: (c) => !c.portalEnabled },
+  ] },
+  { label: "Contact details", options: [
+    { key: "no-email", label: "Missing email", test: (c) => !c.email },
+    { key: "no-phone", label: "Missing phone", test: (c) => !c.phone },
+    { key: "no-payout", label: "No payout method chosen", test: (c) => !c.payoutMethod },
+  ] },
+  { label: "Recent", options: [
+    { key: "new", label: "Added in the last 30 days", test: (c) => Date.now() - new Date(c.createdAt).getTime() < 30 * 86400000 },
+  ] },
+];
+const SHOW_OPTIONS = SHOW_GROUPS.flatMap((g) => g.options);
 
 type View = "cards" | "list" | "compact";
 type SortKey = "name" | "email" | "split" | "balance" | "items";
@@ -49,6 +80,7 @@ export default function ConsignorsPage() {
   const [rows, setRows] = useState<Consignor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [show, setShow] = useState("all");
   const [view, setView] = useState<View>("list");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -66,10 +98,12 @@ export default function ConsignorsPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
+    const showTest = SHOW_OPTIONS.find((o) => o.key === show)?.test;
     const list = rows.filter((c) =>
+      (!showTest || showTest(c)) && (
       `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
       (c.email || "").toLowerCase().includes(q) ||
-      (c.phone || "").toLowerCase().includes(q)
+      (c.phone || "").toLowerCase().includes(q))
     );
     const dir = sortDir === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
@@ -83,7 +117,7 @@ export default function ConsignorsPage() {
       }
       if (av < bv) return -1 * dir; if (av > bv) return 1 * dir; return 0;
     });
-  }, [rows, search, sortKey, sortDir]);
+  }, [rows, search, show, sortKey, sortDir]);
 
   const totalBalance = rows.reduce((s, c) => s + c.balance, 0);
   const allSelected = filtered.length > 0 && filtered.every((c) => selected.has(c.id));
@@ -137,9 +171,29 @@ export default function ConsignorsPage() {
         </div>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, phone..." className="pl-10" />
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, phone..." className="pl-10" />
+        </div>
+        <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+          Show
+          <select aria-label="Show consignors" value={show} onChange={(e) => setShow(e.target.value)}
+            className="h-11 rounded-[14px] border-[1.5px] border-line bg-surface px-3 text-[15px] text-ink focus:outline-none focus:border-accent">
+            <option value="all">All consignors ({rows.length})</option>
+            {SHOW_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => <option key={o.key} value={o.key}>{o.label} ({rows.filter(o.test).length})</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {show !== "all" && (
+          <span className="text-sm text-gray-500">
+            {filtered.length} shown · {formatCurrency(filtered.reduce((s, c) => s + c.balance, 0))} owed
+            <button type="button" onClick={() => setShow("all")} className="ml-2 underline hover:text-gray-800">Show all</button>
+          </span>
+        )}
       </div>
 
       {selected.size > 0 && (

@@ -56,3 +56,7 @@ lines and a summary; `05` is informational (it reports, it does not assert).
 `11-phones.mjs` checks that phone numbers are saved as 443-815-1047 from every
 entry point (customers, consignors, kiosk, website), international numbers are
 kept as typed, and the kiosk still finds returning customers.
+
+`12-consignor-show.mjs` checks the Consignors **Show** dropdown: per-consignor item
+counts (in store / past their period / asked back) and that each choice filters the
+list in the browser, together with search.

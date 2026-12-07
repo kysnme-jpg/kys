@@ -332,6 +332,20 @@ can mark them down or return them.
 The people who bring you items to sell. Open **Consignors** from the sidebar.
 
 - **Views / sorting / search / multi-select** work the same as Inventory.
+- **Show** (the dropdown next to search) picks which consignors to review. Each
+  choice shows how many consignors match:
+  - **Money:** *Owed money*, *Nothing owed*
+  - **Items:** *Have items in the store*, *No items in the store*, *Items past
+    their consignment period* (still on the floor after their end date — time to
+    call about pick-up or donation), *Asked for items back* (requested through the
+    portal)
+  - **Portal:** *Portal on (logged in)*, *Portal on — no login sent*, *Portal off*
+  - **Contact details:** *Missing email*, *Missing phone*, *No payout method chosen*
+  - **Recent:** *Added in the last 30 days*
+
+  Under the search box you'll see how many are shown and what they're owed;
+  **Show all** goes back to everyone. It works together with search, and you can
+  tick **Select all** to use the bulk actions on just the consignors shown.
 - **Add** a consignor with the **Add** button (name, contact, split %).
 - **Click a consignor** to edit their name, contact, **split %**, and **portal
   access**, or open **Details** for their full items / earnings / payout history.

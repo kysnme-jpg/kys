@@ -987,6 +987,14 @@ done with help from your admin.)
 
 ---
 
+## Phone numbers
+Phone numbers are saved the same way everywhere — **443-815-1047** — however they're
+typed (4438151047, (443) 815-1047, +1 443 815 1047…): customers, consignors, the
+kiosk, layaway, borrowed, appointments, Sip & Shop, staff, imports and the website's
+forms. Numbers that aren't regular 10-digit US numbers (international numbers, or
+ones with an extension like "ext 4") are kept exactly as typed. The kiosk still
+recognises returning customers whichever way they type their number.
+
 ## Quick tips
 - **Scanning works anywhere there's a field** — the scanner just "types" the
   code and presses Enter.

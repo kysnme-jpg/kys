@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { formatPhone } from "@/lib/phone";
 import { z } from "zod";
 
 const emptyToUndef = (v: unknown) => (v === "" || v == null ? undefined : v);
@@ -39,7 +40,8 @@ export async function POST(req: NextRequest) {
       storeId: store.id,
       OR: [
         ...(d.email ? [{ email: { equals: d.email, mode: "insensitive" as const } }] : []),
-        ...(d.phone ? [{ phone: d.phone }] : []),
+        // Stored numbers are formatted (443-815-1047), so compare formatted.
+        ...(d.phone ? [{ phone: formatPhone(d.phone) }] : []),
       ],
     },
   });

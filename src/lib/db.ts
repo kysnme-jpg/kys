@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { formatPhone } from "@/lib/phone";
 
 function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
@@ -7,7 +8,7 @@ function createPrismaClient(): PrismaClient {
     throw new Error("DATABASE_URL is not set");
   }
   const adapter = new PrismaPg({ connectionString });
-  return new PrismaClient({
+  const client = new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     // Password hashes are never returned by a query unless it explicitly opts
@@ -18,6 +19,22 @@ function createPrismaClient(): PrismaClient {
       consignor: { portalPassword: true },
     },
   });
+  // Every phone number is saved as 443-815-1047, whichever screen it came from.
+  const fix = (data: any) => {
+    if (Array.isArray(data)) data.forEach(fix);
+    else if (data && typeof data === "object" && typeof data.phone === "string") data.phone = formatPhone(data.phone);
+  };
+  return client.$extends({
+    query: {
+      $allModels: {
+        create({ args, query }) { fix((args as any).data); return query(args); },
+        createMany({ args, query }) { fix((args as any).data); return query(args); },
+        update({ args, query }) { fix((args as any).data); return query(args); },
+        updateMany({ args, query }) { fix((args as any).data); return query(args); },
+        upsert({ args, query }) { fix((args as any).create); fix((args as any).update); return query(args); },
+      },
+    },
+  }) as unknown as PrismaClient;
 }
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

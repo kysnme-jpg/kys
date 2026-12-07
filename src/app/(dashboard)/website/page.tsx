@@ -430,6 +430,15 @@ export default function WebsitePage() {
             </label>
           </section>
           <section className={card}>
+            <h2 className={h2}>Yelp</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown beside Google on the Testimonials page, with a <strong>Read on Yelp</strong> button. Update the numbers now and then (Yelp&apos;s automatic connection is a paid Yelp service). Leave the rating blank to hide it. To show a favourite Yelp review, add it below with “Yelp” as where it came from.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-[140px_160px_1fr] gap-3">
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Rating<Input value={c.yelp.rating} onChange={(e) => update({ yelp: { ...c.yelp, rating: e.target.value } })} placeholder="4.8" /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Number of reviews<Input value={c.yelp.reviewCount} onChange={(e) => update({ yelp: { ...c.yelp, reviewCount: e.target.value } })} placeholder="11" /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)] col-span-2 sm:col-span-1">Link to your Yelp page<Input value={c.yelp.url} onChange={(e) => update({ yelp: { ...c.yelp, url: e.target.value } })} placeholder="https://www.yelp.com/biz/…" /></label>
+            </div>
+          </section>
+          <section className={card}>
             <h2 className={h2}>Testimonials you add</h2>
             <p className={`${hint} mt-1 mb-4`}>Kind words from emails, Facebook, cards or in person — shown on the Testimonials page under “From our clients”. You can also copy in a favourite Google review.</p>
             <div className="flex flex-col gap-4">

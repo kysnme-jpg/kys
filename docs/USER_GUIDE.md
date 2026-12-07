@@ -731,8 +731,11 @@ Owners and managers edit everything here; changes go live when you click
     Google review** buttons — once Google is connected (see the Admin Guide). The home
     page rating badge then updates by itself too. Google only shares 5 reviews with
     websites; the rest stay on Google, one click away.
+  - a **Yelp card** beside the Google one with your Yelp stars, review count and a
+    **Read on Yelp** link. Yelp doesn't share these with websites for free, so type
+    them in the **Yelp** section of the Testimonials tab and update them now and then.
   - **testimonials you add** (from emails, Facebook, cards or in person — or a
-    favourite Google review copied in): name, where it came from, stars, date and the
+    favourite Google or Yelp review copied in): name, where it came from, stars, date and the
     words.
 
 ### Requests from the website

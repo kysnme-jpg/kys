@@ -105,10 +105,11 @@ r = await anon().get("/sponsorship");
 check("Sponsorship page shows sponsors by type", r.status === 200 && r.text.includes("QA Harford Bakery") && r.text.includes("In the media") && r.text.includes("QA Radio"), short(r));
 check("…and the social posts as embeds", r.text.includes("instagram-media") && r.text.includes("tiktok-embed") && r.text.includes("QA-IG-CAPTION"));
 r = await anon().get("/testimonials");
+check("Testimonials page shows the Yelp rating with a Read on Yelp link", /Yelp/.test(r.text) && r.text.includes("Read on Yelp") && r.text.includes("yelp.com/biz/"));
 check("Testimonials page shows staff-added testimonials", r.status === 200 && r.text.includes("QA-TESTIMONIAL"), short(r));
 if (googleOn) {
   check("…and live Google reviews", r.text.includes("QA-GOOGLE-REVIEW") && r.text.includes("Gina G."));
-  check("…with the live rating and count", /4\.9<\/strong> on Google · 131 reviews/.test(txt(r)));
+  check("…with the live rating and count", /4\.9<\/strong> · 131 reviews/.test(txt(r)));
 } else {
   console.log("  (skipped live Google checks — start the app with GOOGLE_PLACES_API_KEY=qa GOOGLE_PLACES_BASE=http://127.0.0.1:3099)");
 }

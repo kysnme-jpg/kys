@@ -434,6 +434,11 @@ step.)
 4. The store is found on Google from its name and address. If the wrong place shows,
    paste the store's **Place ID** (Google's *Place ID Finder*) into the Testimonials tab.
 
+**Yelp:** the Testimonials page also shows a Yelp card (rating, review count, link).
+Yelp's own data feed (Fusion API) is a paid Yelp service and may not be shown next to
+other review sites, so these numbers are typed in by staff under Website →
+**Testimonials → Yelp** — no setup needed.
+
 ### Twilio (text messages)
 Texts for the website (customer confirmations and the store's new-request
 alerts) go through Twilio. Without the `TWILIO_*` variables, texts are simply

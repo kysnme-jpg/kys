@@ -25,6 +25,8 @@ export default async function TestimonialsPage() {
   const rating = google?.rating ?? (Number(content.google.rating) || null);
   const count = google?.count ?? (Number(content.google.reviewCount) || null);
   const reviewsUrl = google?.url || content.google.url;
+  const yelpRating = Number(content.yelp.rating) || null;
+  const yelpCount = Number(content.yelp.reviewCount) || null;
 
   return (
     <>
@@ -32,13 +34,24 @@ export default async function TestimonialsPage() {
         <Sparkles count={12} seed={4} />
         <PageHero script="Kind words" title="Testimonials">
           <Flourish />
-          {rating && (
-            <div style={{ marginTop: 22, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-              <p style={{ margin: 0, fontSize: 30 }}><Stars n={rating} /></p>
-              <p className="cc-lead" style={{ margin: 0 }}>
-                <strong style={{ color: "var(--cc-plum)" }}>{rating.toFixed(1)}</strong> on Google{count ? ` · ${count} reviews` : ""}
-              </p>
-              {reviewsUrl && <a href={reviewsUrl} target="_blank" rel="noopener noreferrer" className="cc-btn cc-btn-outline" style={{ marginTop: 10 }}>Read all reviews on Google</a>}
+          {(rating || yelpRating) && (
+            <div style={{ marginTop: 24, display: "flex", gap: 18, justifyContent: "center", flexWrap: "wrap" }}>
+              {rating && (
+                <div className="cc-box" style={{ minWidth: 250, textAlign: "center", padding: "22px 26px" }}>
+                  <p className="cc-eyebrow" style={{ color: "var(--cc-plum)", fontWeight: 600 }}>Google</p>
+                  <p style={{ margin: 0, fontSize: 26 }}><Stars n={rating} /></p>
+                  <p style={{ margin: "6px 0 0", fontSize: 16, color: "var(--cc-body)" }}><strong style={{ color: "var(--cc-plum)" }}>{rating.toFixed(1)}</strong>{count ? ` · ${count} reviews` : ""}</p>
+                  {reviewsUrl && <a href={reviewsUrl} target="_blank" rel="noopener noreferrer" className="cc-btn cc-btn-outline" style={{ marginTop: 14, minHeight: 44 }}>Read on Google</a>}
+                </div>
+              )}
+              {yelpRating && (
+                <div className="cc-box" style={{ minWidth: 250, textAlign: "center", padding: "22px 26px" }}>
+                  <p className="cc-eyebrow" style={{ color: "#B5302A", fontWeight: 600 }}>Yelp</p>
+                  <p style={{ margin: 0, fontSize: 26 }}><Stars n={yelpRating} /></p>
+                  <p style={{ margin: "6px 0 0", fontSize: 16, color: "var(--cc-body)" }}><strong style={{ color: "var(--cc-plum)" }}>{yelpRating.toFixed(1)}</strong>{yelpCount ? ` · ${yelpCount} reviews` : ""}</p>
+                  {content.yelp.url && <a href={content.yelp.url} target="_blank" rel="noopener noreferrer" className="cc-btn cc-btn-outline" style={{ marginTop: 14, minHeight: 44 }}>Read on Yelp</a>}
+                </div>
+              )}
             </div>
           )}
         </PageHero>

@@ -11,7 +11,7 @@ export type Stylist = { name: string; title: string; photo: string; bio: string;
 export type Testimonial = { name: string; text: string; rating: number; date: string; source: string };
 
 export const SPONSOR_KINDS = ["Sponsor", "Marketing partner", "Community partner", "Media"] as const;
-export const TESTIMONIAL_SOURCES = ["Google", "Facebook", "Instagram", "In store", "Email"] as const;
+export const TESTIMONIAL_SOURCES = ["Google", "Yelp", "Facebook", "Instagram", "In store", "Email"] as const;
 
 export type SiteContent = {
   heroPhotos: string[];
@@ -30,6 +30,8 @@ export type SiteContent = {
   consignDontTake: string[];
   agreementUrl: string;
   google: { rating: string; reviewCount: string; url: string };
+  /** Yelp rating badge (typed in — Yelp's own connection is a paid service). */
+  yelp: { rating: string; reviewCount: string; url: string };
   social: { instagram: string; facebook: string; tiktok: string };
   /** Text new website requests to this number (needs text messages set up). */
   alertPhone: string;
@@ -92,6 +94,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     reviewCount: "128",
     url: "https://www.google.com/search?q=Classic+Consigns+by+KYS+Baltimore+reviews",
   },
+  yelp: { rating: "4.8", reviewCount: "11", url: "https://www.yelp.com/biz/classic-consigns-by-kys-baltimore" },
   social: { instagram: "", facebook: "", tiktok: "" },
   alertPhone: "",
   sponsors: [],
@@ -201,6 +204,14 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
       reviewCount: str(g.reviewCount, 8) || (g.reviewCount === "" ? "" : d.google.reviewCount),
       url: g.url !== undefined ? safeLink(g.url) : d.google.url,
     },
+    yelp: (() => {
+      const y = obj(r.yelp);
+      return {
+        rating: str(y.rating, 6) || (y.rating === "" ? "" : d.yelp.rating),
+        reviewCount: str(y.reviewCount, 8) || (y.reviewCount === "" ? "" : d.yelp.reviewCount),
+        url: y.url !== undefined ? safeLink(y.url) : d.yelp.url,
+      };
+    })(),
     social: { instagram: safeLink(so.instagram), facebook: safeLink(so.facebook), tiktok: safeLink(so.tiktok) },
     alertPhone: str(r.alertPhone, 30).replace(/[^\d+()\-. ]/g, ""),
     sponsors: Array.isArray(r.sponsors)

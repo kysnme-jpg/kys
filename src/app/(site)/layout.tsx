@@ -4,6 +4,7 @@ import "./site.css";
 import { getSiteContent, getSiteStore } from "@/lib/site";
 import { SiteFooter, SiteHeader, Ticker } from "@/components/site/chrome";
 import { SignupPopup } from "@/components/site/interactive";
+import { VisitTracker } from "@/components/site/visit-tracker";
 
 // Website fonts, bundled (SIL Open Font License) so builds never download them.
 const cormorant = localFont({
@@ -43,6 +44,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <div className={`cc-site ${cormorant.variable} ${jost.variable} ${pinyon.variable}`}>
       <a href="#main" className="cc-sr">Skip to content</a>
+      <VisitTracker />
       {content && <Ticker messages={content.ticker} />}
       <SiteHeader />
       <main id="main">{children}</main>

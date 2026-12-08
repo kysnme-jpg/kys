@@ -754,6 +754,29 @@ Owners and managers edit everything here; changes go live when you click
     favourite Google or Yelp review copied in): name, where it came from, stars, date and the
     words.
 
+### Visitors (who visits the website)
+**More → Website → Visitors** (owners and managers only) shows how many people visit
+the website. Pick **7 days, 30 days, 90 days or 12 months** at the top.
+- **Visitors today**, **visitors** and **page views** for the period, compared with the
+  period before, and **pages per visitor**.
+- A **chart of visitors per day** (per week for 90 days, per month for 12 months).
+  Hover a bar for that day's numbers, or press **Show as table**.
+- **Where visitors come from:** Google, Instagram, Facebook, TikTok, Yelp, Pinterest,
+  other searches, other websites, or **Direct** (typed the address or used a bookmark).
+- **Devices:** phone, tablet or computer.
+- **Most viewed pages** and **most viewed items** — handy for seeing which pieces
+  get attention.
+
+Good to know:
+- A person is counted **once per day**, however many pages they look at.
+- **Your own visits don't count while you're signed in** to the platform, and
+  search-engine robots are skipped.
+- It's private and anonymous: no cookies, nothing shown to visitors, and no names or
+  addresses are kept — just the numbers.
+- **Tip:** to see which posts bring people in, add `?utm_source=instagram` (or
+  `facebook`, `tiktok`, `email`…) to the end of the website link you post, e.g.
+  `https://www.classicconsigns.com/?utm_source=instagram`.
+
 ### Requests from the website
 - **Services → Book an appointment:** visitors choose a service (styling,
   wardrobe for shoots & shows, Sip & Shop party, ensemble rental, layaway,

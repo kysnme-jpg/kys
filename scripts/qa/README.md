@@ -65,3 +65,7 @@ list in the browser, together with search.
 kept, small photos untouched) and Settings → Photo storage (report + "Shrink older
 photos" in place, same link). Run the app with `UPLOAD_DIR=<scratch dir>` and pass
 the same `UPLOAD_DIR` to the test.
+
+`14-visitors.mjs` checks website visitor counting: a real browser visit and API page
+views are counted (sources, devices, pages, items), bots and signed-in staff aren't,
+the report is private, and the Website → Visitors tab shows the chart and table.

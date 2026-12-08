@@ -91,6 +91,7 @@ model Store {
   siteContent      SiteContent?
   galleryPosts     GalleryPost[]
   siteRequests     SiteRequest[]
+  siteVisits       SiteVisit[]
 }
 
 // ─── USERS (store staff) ──────────────────────────────────────────────────────
@@ -937,4 +938,24 @@ model SiteRequest {
   createdAt   DateTime  @default(now())
 
   @@index([storeId, status, createdAt])
+}
+
+// One page view on the public website, for Website → Visitors. Anonymous: no
+// cookies and no IP stored — `visitor` is a hash that changes every day, so the
+// same person can be counted once per day but never followed across days.
+model SiteVisit {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date // the store's local date
+  visitor   String
+  path      String
+  itemId    String?
+  // Set on the first page of a visit only: where they came from and their device.
+  source    String?
+  referrer  String?
+  device    String?
+  createdAt DateTime @default(now())
+
+  @@index([storeId, day])
 }

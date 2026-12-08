@@ -23,7 +23,7 @@ const PUBLIC_PATHS = [
   "/api/webhooks/shopify", // verifies Shopify's signature itself (fail-closed)
   // The public website (anyone can browse; its two forms are rate-limited).
   "/", "/about", "/services", "/consign", "/events", "/gallery", "/policies", "/item", "/sponsorship", "/testimonials",
-  "/api/site/subscribe", "/api/site/request", "/robots.txt", "/sitemap.xml",
+  "/api/site/subscribe", "/api/site/request", "/api/site/visit", "/robots.txt", "/sitemap.xml",
 ];
 
 // Shared endpoints the portal also calls with its Bearer token. They resolve and

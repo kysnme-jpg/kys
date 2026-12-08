@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal } from "lucide-react";
 import type { SiteContent, Sponsor, Stylist, Testimonial } from "@/lib/site-content";
 import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, socialPlatform } from "@/lib/site-content";
+import { VisitorsTab } from "@/components/website/visitors-tab";
 
-type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests";
-const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"]];
+type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests" | "visitors";
+const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"], ["visitors", "Visitors"]];
 
 interface GalleryPost { id: string; title: string; description: string | null; mediaUrl: string; mediaType: string; eventDate: string | null; status: string; createdAt: string }
 interface SiteRequest { id: string; kind: string; service: string | null; stylist?: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string }
@@ -116,7 +117,7 @@ export default function WebsitePage() {
   };
 
   if (!c) return <div className="px-11 pt-9 text-[15px] text-[var(--muted)]">Loading…</div>;
-  const contentTab = tab !== "gallery" && tab !== "requests";
+  const contentTab = tab !== "gallery" && tab !== "requests" && tab !== "visitors";
 
   return (
     <div className="px-11 pt-9 pb-40 max-[767px]:px-5 max-[767px]:pt-6 max-w-[1100px]">
@@ -468,6 +469,7 @@ export default function WebsitePage() {
       )}
 
       {tab === "gallery" && <GalleryTab />}
+      {tab === "visitors" && <VisitorsTab />}
       {tab === "requests" && <RequestsTab onCount={(n) => setCounts((x) => ({ ...x, newRequests: n }))} />}
 
       {contentTab && canEdit && (

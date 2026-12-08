@@ -432,6 +432,19 @@ MX (mail) records alone** so email keeps working.
    `…up.railway.app` address keeps working.
 6. Update the **Website** button on the Google Business Profile to the new address.
 
+### Website visitors (Website → Visitors)
+Built-in, cookie-free visitor counting — no outside analytics service or cookie
+banner needed. Each public website page (the `(site)` pages) posts a page view to
+`POST /api/site/visit` (public, rate-limited 300/hour per address). A row is saved
+in `SiteVisit`: the store-local date, the page, the item id for item pages, and on
+the first page of a visit the source (from the referring site or `?utm_source=`) and
+device type. **No IP address or cookie is stored:** `visitor` is a hash of the
+secret (`AUTH_SECRET`), the date, the IP and the browser, so it changes every day — a
+person counts once per day and can't be followed across days. Bots (by user agent)
+and signed-in staff aren't counted. Rows older than ~13 months are pruned
+automatically. Owners and managers read the report at `GET /api/site/visits?days=7|30|90|365`.
+No setup needed.
+
 ### Google reviews (Testimonials page)
 The website reads the store's Google rating and reviews through the **Places API
 (New)**. Google gives websites the overall rating, the review count and **up to 5

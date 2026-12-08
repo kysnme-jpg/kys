@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./site.css";
 import { getSiteContent, getSiteStore } from "@/lib/site";
+import { getBaseUrl } from "@/lib/base-url";
 import { SiteFooter, SiteHeader, Ticker } from "@/components/site/chrome";
 import { SignupPopup } from "@/components/site/interactive";
 import { VisitTracker } from "@/components/site/visit-tracker";
@@ -31,11 +32,22 @@ const pinyon = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: "Classic Consigns by KYS — Consignment boutique in Baltimore", template: "%s · Classic Consigns by KYS" },
-  description:
-    "Quality, gently used and sometimes brand-new fashion for women and men — designer names at prices you can smile about. 7214 Harford Road, Baltimore.",
-};
+const DESCRIPTION =
+  "Quality, gently used and sometimes brand-new fashion for women and men — designer names at prices you can smile about. 7214 Harford Road, Baltimore.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await getSiteStore();
+  const content = store ? await getSiteContent(store.id) : null;
+  const image = content?.heroPhotos[0] || "/kys-tag-logo.png";
+  return {
+    metadataBase: new URL(getBaseUrl()),
+    title: { default: "Classic Consigns by KYS — Consignment boutique in Baltimore", template: "%s · Classic Consigns by KYS" },
+    description: DESCRIPTION,
+    // Link previews on Facebook, Instagram, texts… (pages can override).
+    openGraph: { type: "website", siteName: "Classic Consigns by KYS", locale: "en_US", description: DESCRIPTION, images: [image] },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const store = await getSiteStore();
@@ -46,7 +58,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a href="#main" className="cc-sr">Skip to content</a>
       <VisitTracker />
       {content && <Ticker messages={content.ticker} />}
-      <SiteHeader />
+      <SiteHeader phone={store?.phone} />
       <main id="main">{children}</main>
       {store && content && <SiteFooter store={store} content={content} />}
       {content?.popup.enabled && <SignupPopup headline={content.popup.headline} offer={content.popup.offer} photo={content.popup.photo} />}

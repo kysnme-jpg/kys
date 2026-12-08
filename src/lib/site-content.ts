@@ -9,6 +9,9 @@ export type Sponsor = { name: string; kind: string; logo: string; description: s
 export type SocialPost = { url: string; caption: string };
 export type Stylist = { name: string; title: string; photo: string; bio: string; specialties: string; instagram: string };
 export type Testimonial = { name: string; text: string; rating: number; date: string; source: string };
+export type ConsignTerm = { label: string; text: string };
+/** Suggested rows for the Consign page's terms (staff fill in the details). */
+export const CONSIGN_TERM_SUGGESTIONS = ["Your share", "Consignment period", "Price reductions", "Unsold items", "Getting paid"];
 
 export const SPONSOR_KINDS = ["Sponsor", "Marketing partner", "Community partner", "Media"] as const;
 export const TESTIMONIAL_SOURCES = ["Google", "Yelp", "Facebook", "Instagram", "In store", "Email"] as const;
@@ -25,9 +28,13 @@ export type SiteContent = {
   categoryPhotos: { women: string; men: string; accessories: string };
   popup: { enabled: boolean; photo: string; headline: string; offer: string };
   hours: HoursLine[];
+  /** Parking / getting-here note on the Contact page (e.g. "Free street parking on Harford Road"). */
+  parking: string;
   events: SiteEvent[];
   consignTake: string[];
   consignDontTake: string[];
+  /** "Terms at a glance" on the Consign page (your share, consignment period, unsold items…). Hidden when empty. */
+  consignTerms: ConsignTerm[];
   agreementUrl: string;
   google: { rating: string; reviewCount: string; url: string };
   /** Yelp rating badge (typed in — Yelp's own connection is a paid service). */
@@ -75,6 +82,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     { days: "Sunday", hours: "12 pm – 5 pm" },
     { days: "Monday & Tuesday", hours: "Closed · by appointment" },
   ],
+  parking: "",
   events: [],
   consignTake: [
     "In-season clothing, clean and pressed, on hangers",
@@ -88,11 +96,12 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     "Out-of-season items",
     "Undergarments or swimwear",
   ],
+  consignTerms: [],
   agreementUrl: "",
   google: {
     rating: "4.9",
     reviewCount: "128",
-    url: "https://www.google.com/search?q=Classic+Consigns+by+KYS+Baltimore+reviews",
+    url: "",
   },
   yelp: { rating: "4.8", reviewCount: "11", url: "https://www.yelp.com/biz/classic-consigns-by-kys-baltimore" },
   social: { instagram: "", facebook: "", tiktok: "" },
@@ -195,9 +204,13 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
       offer: str(pop.offer, 240) || d.popup.offer,
     },
     hours,
+    parking: str(r.parking, 300),
     events,
     consignTake: strList(r.consignTake, 20) ?? d.consignTake,
     consignDontTake: strList(r.consignDontTake, 20) ?? d.consignDontTake,
+    consignTerms: Array.isArray(r.consignTerms)
+      ? r.consignTerms.map((t: any) => ({ label: str(t?.label, 60), text: str(t?.text, 400) })).filter((t: ConsignTerm) => t.label && t.text).slice(0, 10)
+      : d.consignTerms,
     agreementUrl: r.agreementUrl !== undefined ? safeMediaUrl(r.agreementUrl) : d.agreementUrl,
     google: {
       rating: str(g.rating, 6) || (g.rating === "" ? "" : d.google.rating),

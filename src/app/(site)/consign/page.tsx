@@ -42,6 +42,25 @@ export default async function ConsignPage() {
         </PageHero>
       </section>
 
+      {content.consignTerms.length > 0 && (
+        <section className="cc-wrap" style={{ paddingBottom: 64 }} aria-labelledby="cc-terms">
+          <h2 id="cc-terms" className="cc-h2 cc-center" style={{ marginBottom: 28 }}>Terms at a glance</h2>
+          <dl className="cc-terms">
+            {content.consignTerms.map((t, i) => (
+              <div key={i} className="cc-box">
+                <dt className="cc-h3" style={{ fontSize: 24 }}>{t.label}</dt>
+                <dd style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.6, color: "var(--cc-body)" }}>{t.text}</dd>
+              </div>
+            ))}
+          </dl>
+          {content.agreementUrl && (
+            <p className="cc-center cc-muted" style={{ margin: "18px 0 0", fontSize: 15 }}>
+              The full details are in our <a href={content.agreementUrl} target="_blank" rel="noopener noreferrer">consignment agreement (PDF)</a>.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="cc-wrap" style={{ paddingBottom: 72 }} aria-labelledby="cc-how">
         <h2 id="cc-how" className="cc-h2 cc-center" style={{ marginBottom: 28 }}>How it works</h2>
         <ol className="cc-boxes" style={{ listStyle: "none", margin: 0, padding: 0 }}>

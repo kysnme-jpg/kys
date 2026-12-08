@@ -69,3 +69,10 @@ the same `UPLOAD_DIR` to the test.
 `14-visitors.mjs` checks website visitor counting: a real browser visit and API page
 views are counted (sources, devices, pages, items), bots and signed-in staff aren't,
 the report is private, and the Website → Visitors tab shows the chart and table.
+
+`15-site-review.mjs` checks the website review fixes: phone/email/directions and the
+Contact page, the 6-link menu, the hero headline, tidy grouped size filters, empty
+sections hidden, the Google profile link, consignment terms, item titles without a
+repeated brand, sharing tags and structured data, and (in a browser) the phone
+menu/search buttons, ticker pause, two-per-row phone grid, folded phone filters and
+the later pop-up (~40 s real time).

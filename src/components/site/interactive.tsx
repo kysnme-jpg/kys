@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { LOGO } from "@/components/site/logo";
 import { StylistProfile } from "@/components/site/social";
 import type { Stylist } from "@/lib/site-content";
@@ -73,12 +74,30 @@ export function SignupPopup({ headline, offer, photo }: { headline: string; offe
   const closeRef = useRef<HTMLButtonElement>(null);
   const close = () => { remember(POPUP_KEY); setOpen(false); };
 
+  const pathname = usePathname();
   useEffect(() => {
-    // Once every 30 days at most, a few seconds after arriving.
+    // Once every 30 days at most, and only after the visitor has looked around:
+    // at least 25 seconds on the site AND either a second page or scrolling
+    // halfway down this one. Never on the first glance.
     if (Date.now() - recall(POPUP_KEY) < 30 * 24 * 3600 * 1000) return;
-    const t = setTimeout(() => setOpen(true), 7000);
-    return () => clearTimeout(t);
-  }, []);
+    let views = 1, start = Date.now();
+    try {
+      views = Number(sessionStorage.getItem("cc.views") || 0) + 1;
+      sessionStorage.setItem("cc.views", String(views));
+      start = Number(sessionStorage.getItem("cc.start") || 0) || Date.now();
+      sessionStorage.setItem("cc.start", String(start));
+    } catch {}
+    let scrolled = false;
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0 && window.scrollY / max >= 0.5) scrolled = true;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const t = setInterval(() => {
+      if (Date.now() - start >= 25000 && (views >= 2 || scrolled)) { setOpen(true); clearInterval(t); }
+    }, 1000);
+    return () => { clearInterval(t); window.removeEventListener("scroll", onScroll); };
+  }, [pathname]);
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
@@ -102,7 +121,7 @@ export function SignupPopup({ headline, offer, photo }: { headline: string; offe
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
           <img src={LOGO} alt="" style={{ height: 64, width: "auto" }} />
-          <p id="cc-popup-title" className="cc-script" style={{ margin: "10px 0 0", fontSize: 40, lineHeight: 1.1, color: "var(--cc-berry)" }}>{headline}</p>
+          <h2 id="cc-popup-title" className="cc-h2" style={{ margin: "10px 0 0", fontSize: 34, color: "var(--cc-berry)" }}>{headline}</h2>
           <p style={{ margin: "8px 0 18px", fontSize: 16, lineHeight: 1.55, color: "var(--cc-body)" }}>{offer}</p>
           <SignupForm compact onDone={() => setTimeout(() => setOpen(false), 2500)} />
           <button type="button" onClick={close} style={{ marginTop: 6, minHeight: 44, border: 0, background: "transparent", color: "var(--cc-body)", fontFamily: "inherit", fontSize: 14, textDecoration: "underline", cursor: "pointer" }}>

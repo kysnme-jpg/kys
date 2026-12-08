@@ -10,6 +10,8 @@ import { todayIn } from "@/lib/day-range";
 import { ItemPhotos, RequestForm } from "@/components/site/interactive";
 import { ProductCard } from "@/components/site/cards";
 import { Sparkles } from "@/components/site/sparkles";
+import { itemDisplayName, productJsonLd, jsonLd } from "@/lib/site-seo";
+import { getBaseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +34,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const found = await loadItem(id);
   if (!found) return { title: "Item not found" };
   const { item } = found;
-  const name = [item.brand, item.title].filter(Boolean).join(" ");
+  const name = itemDisplayName(item.brand, item.title);
+  const description = item.description?.slice(0, 160) || `${name} — ${formatCurrency(item.price)} at Classic Consigns by KYS.`;
   return {
     title: name,
-    description: item.description?.slice(0, 160) || `${name} — ${formatCurrency(item.price)} at Classic Consigns by KYS.`,
-    openGraph: item.photoUrls[0] ? { images: [item.photoUrls[0]] } : undefined,
+    description,
+    alternates: { canonical: `/item/${item.id}` },
+    openGraph: { type: "website", siteName: "Classic Consigns by KYS", title: `${name} · ${formatCurrency(item.price)}`, description, url: `/item/${item.id}`, ...(item.photoUrls[0] ? { images: [item.photoUrls[0]] } : {}) },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -58,6 +63,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       <section className="cc-section" style={{ paddingTop: 36 }}>
         <Sparkles count={8} seed={3} />
         <div className="cc-wrap cc-above">
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productJsonLd(item, store.name, getBaseUrl())) }} />
           <nav aria-label="Breadcrumb" className="cc-muted" style={{ fontSize: 13, letterSpacing: "0.08em", marginBottom: 24 }}>
             <Link href="/">Home</Link> / <Link href="/shop">Shop</Link>
             {dept && <> / <Link href={`/shop?dept=${dept.slug}`}>{dept.name}</Link></>}

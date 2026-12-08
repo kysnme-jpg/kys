@@ -40,7 +40,7 @@ export default async function AboutPage() {
           <div style={{ flex: "1 1 420px" }}>
             <p className="cc-eyebrow">Owner · Sustainable fashion advocate</p>
             <h1 className="cc-h1">Kimberly Y. Stokes</h1>
-            <p className="cc-script" style={{ margin: "18px 0 0", fontSize: "clamp(28px, 3.6vw, 38px)", lineHeight: 1.25, color: "var(--cc-berry)" }}>
+            <p className="cc-serif" style={{ margin: "18px 0 0", fontStyle: "italic", fontWeight: 500, fontSize: "clamp(24px, 3vw, 30px)", lineHeight: 1.3, color: "var(--cc-berry)" }}>
               Sustainable fashion isn&apos;t a trend — it has been a way of life for more than 50 years.
             </p>
             <p className="cc-lead" style={{ marginTop: 22 }}>

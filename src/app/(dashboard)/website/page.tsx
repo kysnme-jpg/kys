@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal } from "lucide-react";
 import type { SiteContent, Sponsor, Stylist, Testimonial } from "@/lib/site-content";
-import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, socialPlatform } from "@/lib/site-content";
+import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, CONSIGN_TERM_SUGGESTIONS, socialPlatform } from "@/lib/site-content";
 import { VisitorsTab } from "@/components/website/visitors-tab";
 
 type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests" | "visitors";
@@ -230,11 +230,11 @@ export default function WebsitePage() {
           </section>
           <section className={card}>
             <h2 className={h2}>Google reviews badge</h2>
-            <p className={`${hint} mt-1 mb-4`}>Shown on the home page. Update the numbers now and then; leave the rating blank to hide the badge.</p>
+            <p className={`${hint} mt-1 mb-4`}>Shown on the home page. Once Google reviews are connected (see the Testimonials tab) the live rating and count replace these automatically; until then update them now and then. Leave the rating blank to hide the badge.</p>
             <div className="grid grid-cols-2 sm:grid-cols-[140px_160px_1fr] gap-3">
               <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Rating<Input value={c.google.rating} onChange={(e) => update({ google: { ...c.google, rating: e.target.value } })} placeholder="4.9" /></label>
               <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)]">Number of reviews<Input value={c.google.reviewCount} onChange={(e) => update({ google: { ...c.google, reviewCount: e.target.value } })} placeholder="128" /></label>
-              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)] col-span-2 sm:col-span-1">Link to your reviews<Input value={c.google.url} onChange={(e) => update({ google: { ...c.google, url: e.target.value } })} placeholder="https://…" /></label>
+              <label className="flex flex-col gap-1 text-[14px] text-[var(--muted)] col-span-2 sm:col-span-1">Link to your Google profile<Input value={c.google.url} onChange={(e) => update({ google: { ...c.google, url: e.target.value } })} placeholder="Leave blank to use Google Maps" /></label>
             </div>
           </section>
           <section className={card}>
@@ -278,6 +278,11 @@ export default function WebsitePage() {
             </div>
           </section>
           <section className={card}>
+            <h2 className={h2}>Parking &amp; getting here</h2>
+            <p className={`${hint} mt-1 mb-4`}>Shown on the Contact page under the map. The phone number and email shown on the website come from <strong>Settings → Store Information</strong>.</p>
+            <textarea value={c.parking} onChange={(e) => update({ parking: e.target.value })} rows={2} maxLength={300} placeholder="e.g. Free street parking on Harford Road and in the lot behind the building." aria-label="Parking and getting here" className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" style={{ width: "100%" }} />
+          </section>
+          <section className={card}>
             <h2 className={h2}>Events</h2>
             <p className={`${hint} mt-1 mb-4`}>Pop-ups, fashion shows, Sip &amp; Shop nights. Past events drop off the website on their own.</p>
             <div className="flex flex-col gap-3">
@@ -312,6 +317,29 @@ export default function WebsitePage() {
             <p className={`${hint} mt-1 mb-4`}>Upload your agreement as a PDF. The Consign page shows a “Download the agreement” button.</p>
             <MediaField kind="pdf" accept="application/pdf" icon={<FileText className="h-4 w-4" />} label="Upload agreement (PDF)" value={c.agreementUrl} onChange={(u) => update({ agreementUrl: u })}
               preview={(u) => <a href={u} target="_blank" rel="noopener noreferrer" className="text-accent font-semibold underline">Open the current agreement</a>} />
+          </section>
+          <section className={card}>
+            <h2 className={h2}>Terms at a glance</h2>
+            <p className={`${hint} mt-1 mb-4`}>The first things consignors ask — shown near the top of the Consign page. Leave empty to hide the section.</p>
+            <div className="flex flex-col gap-3">
+              {c.consignTerms.map((t, i) => {
+                const edit = (patch: Partial<typeof t>) => update({ consignTerms: c.consignTerms.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+                return (
+                  <div key={i} className="grid sm:grid-cols-[200px_1fr_44px] gap-2 items-start">
+                    <Input value={t.label} onChange={(e) => edit({ label: e.target.value })} placeholder="e.g. Your share" aria-label="Term" />
+                    <textarea value={t.text} onChange={(e) => edit({ text: e.target.value })} rows={2} maxLength={400} placeholder="e.g. You receive 50% of the selling price." aria-label={`${t.label || "Term"} details`} className="rounded-xl border-[1.5px] border-line bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-accent" />
+                    <button type="button" aria-label="Remove term" onClick={() => update({ consignTerms: c.consignTerms.filter((_, k) => k !== i) })} className="h-11 w-11 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                );
+              })}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => update({ consignTerms: [...c.consignTerms, { label: "", text: "" }] })}><Plus className="h-4 w-4 mr-1" /> Add a term</Button>
+                {c.consignTerms.length === 0 && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => update({ consignTerms: CONSIGN_TERM_SUGGESTIONS.map((label) => ({ label, text: "" })) })}>Start with the usual 5</Button>
+                )}
+              </div>
+              <p className={hint}>Terms with no details aren&apos;t shown or saved.</p>
+            </div>
           </section>
           <section className={card}>
             <h2 className={h2}>What we take</h2>

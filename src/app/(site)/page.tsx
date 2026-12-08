@@ -12,6 +12,9 @@ import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { ProductCard, PhotoOrPlaceholder } from "@/components/site/cards";
 import { MusicButton, SignupForm } from "@/components/site/interactive";
 import { EventList, HoursList, cycleKeyframes } from "@/components/site/blocks";
+import { LOGO } from "@/components/site/logo";
+import { localBusinessJsonLd, jsonLd } from "@/lib/site-seo";
+import { getBaseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -43,43 +46,53 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      {/* Hero: photo(s), fading style quotes, music */}
-      <section className="cc-hero" aria-label="Welcome">
+      {/* Hero: who we are on the left, the photo(s) on the right — text never sits on the photo */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(localBusinessJsonLd(store, content, getBaseUrl())) }} />
+      <section className="cc-hero" aria-labelledby="cc-hero-title">
         <style>{cycleKeyframes("cc-quote-cycle", quotes.length) + cycleKeyframes("cc-slide-cycle", slides.length)}</style>
-        <div className="cc-hero-photo">
-          {slides.length ? (
-            slides.map((src, i) => (
-              <div key={src + i} className="cc-slide" style={slides.length > 1 ? { animation: `cc-slide-cycle ${slides.length * SLIDE_SECONDS}s infinite`, animationDelay: `${i * SLIDE_SECONDS}s` } : undefined}>
-                <img src={src} alt="" />
+        <div className="cc-hero-grid">
+          <div className="cc-hero-text">
+            <div className="cc-above">
+              <p className="cc-eyebrow" style={{ color: "var(--cc-gold-pale)" }}>Women&apos;s &amp; men&apos;s consignment boutique · Baltimore</p>
+              <h1 id="cc-hero-title" className="cc-hero-title">Classic style, consciously consigned.</h1>
+              <p className="cc-hero-lead">
+                Quality, gently used — and sometimes brand-new — fashion for women and men. Designer names at prices you can smile about, on Harford Road.
+              </p>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 28 }}>
+                <Link href="/shop" className="cc-btn cc-btn-primary">Shop new arrivals</Link>
+                <Link href="/consign" className="cc-btn cc-btn-gold">Consign with us</Link>
               </div>
-            ))
-          ) : (
-            <div className="cc-ph cc-ph-dark" />
-          )}
-        </div>
-        <div className="cc-hero-shade" />
-        <Sparkles tone="dark" hero count={12} big={30} />
-        <div className="cc-wrap cc-hero-inner">
-          <p className="cc-eyebrow" style={{ color: "var(--cc-gold-pale)" }}>Women&apos;s &amp; men&apos;s consignment · Baltimore</p>
-          <div className="cc-quotes" aria-live="off">
-            {quotes.map((q, i) => (
-              <figure key={i} className="cc-quote" style={quotes.length > 1 ? { animation: `cc-quote-cycle ${quotes.length * QUOTE_SECONDS}s ease-in-out infinite`, animationDelay: `${i * QUOTE_SECONDS}s` } : { opacity: 1 }} aria-hidden={i > 0 || undefined}>
-                <blockquote style={{ margin: 0 }}><p className="cc-script cc-quote-text">{q.text}</p></blockquote>
-                {q.by && <figcaption className="cc-quote-by">— {q.by}</figcaption>}
-              </figure>
-            ))}
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 26 }}>
+                {rating && (
+                  <a className="cc-rating" href="/testimonials">
+                    <span className="cc-stars" aria-hidden="true">★★★★★</span>
+                    <span>{rating} on Google{reviewCount ? ` · ${reviewCount} reviews` : ""}</span>
+                  </a>
+                )}
+                {content.musicUrl && <MusicButton src={content.musicUrl} />}
+              </div>
+              {quotes.length > 0 && (
+                <div className="cc-quotes" aria-hidden="true">
+                  {quotes.map((q, i) => (
+                    <figure key={i} className="cc-quote" style={quotes.length > 1 ? { animation: `cc-quote-cycle ${quotes.length * QUOTE_SECONDS}s ease-in-out infinite`, animationDelay: `${i * QUOTE_SECONDS}s` } : { opacity: 1 }}>
+                      <blockquote style={{ margin: 0 }}><p className="cc-quote-text">“{q.text}”</p></blockquote>
+                      {q.by && <figcaption className="cc-quote-by">— {q.by}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 30 }}>
-            <Link href="/shop" className="cc-btn cc-btn-primary">Shop new arrivals</Link>
-            <Link href="/consign" className="cc-btn cc-btn-gold">Consign with us</Link>
-          </div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginTop: 34 }}>
-            {content.musicUrl && <MusicButton src={content.musicUrl} />}
-            {rating && (
-              <a className="cc-rating" href="/testimonials">
-                <span className="cc-stars" aria-hidden="true">★★★★★</span>
-                <span>{rating} on Google{reviewCount ? ` · ${reviewCount} reviews` : ""}</span>
-              </a>
+          <div className="cc-hero-photo">
+            <Sparkles tone="dark" hero count={8} big={26} />
+            {slides.length ? (
+              slides.map((src, i) => (
+                <div key={src + i} className="cc-slide" style={slides.length > 1 ? { animation: `cc-slide-cycle ${slides.length * SLIDE_SECONDS}s infinite`, animationDelay: `${i * SLIDE_SECONDS}s` } : undefined}>
+                  <img src={src} alt={i === 0 ? "Classic Consigns by KYS boutique" : ""} />
+                </div>
+              ))
+            ) : (
+              <div className="cc-ph cc-ph-dark"><img src={LOGO} alt="" /></div>
             )}
           </div>
         </div>
@@ -89,11 +102,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="cc-section">
         <Sparkles count={10} seed={2} />
         <div className="cc-narrow cc-center cc-above">
-          <h1 className="cc-h2" style={{ fontSize: "clamp(34px, 5vw, 48px)" }}>Classic style, consciously consigned.</h1>
+          <h2 className="cc-h2" style={{ fontSize: "clamp(32px, 4.6vw, 44px)" }}>Sustainable style for more than 50 years</h2>
           <Flourish />
           <p className="cc-lead" style={{ margin: "22px auto 0", maxWidth: 760 }}>
-            Quality, gently used — and sometimes brand-new — fashion for women and men, with designer names at prices you can
-            smile about. Sustainable style has been Kimberly&apos;s way of life for more than 50 years. <Link href="/about" style={{ fontWeight: 600 }}>Meet Kimberly</Link>
+            It&apos;s been Kimberly&apos;s way of life for half a century. Every piece is hand-picked and priced to sell — and new
+            arrivals land every week. <Link href="/about" style={{ fontWeight: 600 }}>Meet Kimberly</Link>
           </p>
         </div>
       </section>

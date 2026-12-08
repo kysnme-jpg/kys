@@ -663,6 +663,28 @@ gold Classic Consigns look with twinkling sparkles. Open it any time from
 main address takes you to your dashboard; **View website** shows the public site.
 Staff sign in at **/login**; the website footer also has a **Staff login** link.)
 
+**How the site is laid out:**
+- **Menu:** Shop (New arrivals, Women, Men, Shoes & Accessories) · Consign ·
+  Services · Events · About (Our story, Gallery, Testimonials, Sponsorship) ·
+  **Contact**. On phones the ☰ button opens the same list. Everything is also in
+  the footer.
+- **Phone number** (tap to call), **email** and **Get directions** are in the
+  header, the footer and on the **Contact** page, which also has a Google map, the
+  hours and your **parking note**. The phone number and email come from
+  **Settings → Store Information** — make sure both are filled in.
+- **Home page:** the headline *“Classic style, consciously consigned.”* and what the
+  store is sit beside the home photo (never on top of it), with the style quotes
+  underneath in smaller type.
+- **Phones:** items show **two per row**; the shop's filters fold behind a
+  **Filters** button so items come first.
+- The **email sign-up pop-up** waits until a visitor has looked around (about 25
+  seconds and a second page or scrolling halfway) — never the moment they arrive —
+  and shows at most once a month.
+- The **announcement bar** has a pause button.
+- Links shared on Facebook, Instagram or by text show a **preview** (photo, name,
+  price), and Google gets your **address, phone and hours** and each item's price and
+  availability, which helps the store show up in searches.
+
 ### Getting items on the website
 **Fastest way — Inventory → Add to website:**
 1. In **Inventory**, tick **With photos** and choose **Not on website** to see the
@@ -697,8 +719,11 @@ added back any time. To **move an item to a different section**, tick it and use
   where the whole garment is shown (never cropped). **Tapping a photo opens it full
   screen**, with arrows (or swipe) to go through the rest; gallery photos enlarge
   the same way. Shop pages show larger photos, three to four across.
-- Visitors can sort by newest, price or **biggest savings**, filter by size, and
-  search by brand or item.
+- Visitors can sort by newest, price or **biggest savings** (it changes as soon as
+  they pick), filter by size, and search by brand or item. Sizes are tidied
+  automatically — *3xl*, *3XL* and *XXL*-style spellings show as one **3XL** /
+  **2XL** chip — and grouped (women's clothing, men's clothing, shoes…). Sections
+  with nothing in them are hidden.
 
 ### The Website page (More → Website)
 Owners and managers edit everything here; changes go live when you click
@@ -712,14 +737,19 @@ Owners and managers edit everything here; changes go live when you click
   fade in and out over the home photo (with who said them), optional **background
   music** (an MP3 you're allowed to play for your business — visitors press
   “Play music”; it never starts on its own), the **Google reviews badge** (update
-  the rating and count now and then), the **email sign-up pop-up** (on/off, headline
+  the rating and count now and then — once Google reviews are connected, the live
+  numbers replace them automatically; **Link to your Google profile** can be left
+  blank to use your Google Maps listing), the **email sign-up pop-up** (on/off, headline
   and offer) and your **social links**.
-- **Hours & events:** the hours shown across the site, your **events** (date, name,
+- **Hours & events:** the hours shown across the site, a **Parking & getting here**
+  note for the Contact page, your **events** (date, name,
   time, place — past events drop off on their own), and the mobile number that
   should get a **text for every new request**.
 - **Consign page:** upload your **consignment agreement (PDF)** — visitors get a
-  *Download the agreement* button — and edit the **What we take / What we don't take**
-  lists.
+  *Download the agreement* button — fill in **Terms at a glance** (your share,
+  consignment period, price reductions, unsold items, getting paid; **Start with the
+  usual 5** adds those headings for you to complete — a term with no details isn't
+  shown), and edit the **What we take / What we don't take** lists.
 - **Gallery:** upload a **photo or short video** (up to 100 MB) with a title,
   description and date; it appears on the Gallery page right away, newest first.
   **Hide** takes it off the website without deleting it; the trash can deletes it.

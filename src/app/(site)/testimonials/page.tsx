@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSiteContent, getSiteStore } from "@/lib/site";
 import { getGoogleReviews } from "@/lib/google-reviews";
+import { googleReviewsLink } from "@/lib/site-contact";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { PageHero } from "@/components/site/blocks";
 
@@ -24,7 +25,7 @@ export default async function TestimonialsPage() {
 
   const rating = google?.rating ?? (Number(content.google.rating) || null);
   const count = google?.count ?? (Number(content.google.reviewCount) || null);
-  const reviewsUrl = google?.url || content.google.url;
+  const reviewsUrl = googleReviewsLink(store, content.google.url, google?.url);
   const yelpRating = Number(content.yelp.rating) || null;
   const yelpCount = Number(content.yelp.reviewCount) || null;
 

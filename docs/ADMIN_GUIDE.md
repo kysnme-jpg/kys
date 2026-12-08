@@ -432,6 +432,15 @@ MX (mail) records alone** so email keeps working.
    `…up.railway.app` address keeps working.
 6. Update the **Website** button on the Google Business Profile to the new address.
 
+### Search engines & link previews
+The public site sets Open Graph / Twitter tags (`metadataBase` from `NEXTAUTH_URL`,
+so set that to `https://www.classicconsigns.com`), a schema.org `ClothingStore`
+block on the home page (address, phone and email from Settings → Store Information;
+opening hours read from the Website page's hours lines — lines like *Closed* are
+skipped) and a `Product` block on each item page (price, in stock / sold, condition).
+`/sitemap.xml` lists every page including `/contact`. Check them with Google's
+Rich Results Test. The Contact page's map is a keyless Google Maps embed.
+
 ### Website visitors (Website → Visitors)
 Built-in, cookie-free visitor counting — no outside analytics service or cookie
 banner needed. Each public website page (the `(site)` pages) posts a page view to

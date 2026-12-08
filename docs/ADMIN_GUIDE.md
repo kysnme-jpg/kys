@@ -105,6 +105,21 @@ the consignment agreement PDF and background music — keep an eye on the
 volume's size if you post many videos. (`next.config.ts` raises the request
 size limit to 120 MB so video uploads aren't cut off.)
 
+**Photos are shrunk on upload** (`src/lib/image-shrink.ts`, using `sharp`): resized to
+at most 2000 px on the long side, re-compressed (JPEG/WEBP quality 82), turned the
+right way up, with hidden photo data (incl. GPS) removed. A typical phone photo goes
+from 3–6 MB to 0.3–0.8 MB. Opaque PNGs are saved as JPEG; PNGs with transparency
+(logos) stay PNG; GIFs and small photos are kept as uploaded. Photo uploads are
+limited to 25 MB each.
+
+**Settings → Photo storage** (owner only) shows how full the volume is and offers
+**Shrink older photos**, which shrinks photos saved before this existed *in place*
+(same file name, so every link keeps working; files already tried are listed in
+`.shrink-done.json` in the store's upload folder). Shrinking can't be undone — the
+full-size originals are replaced. If the volume is still close to full, resize it in
+Railway (app → **data-volume → Settings**, or the *Resize your volume* link on its
+usage warning); Railway shows the price for the new size.
+
 ---
 
 ## 4. First-run setup (new deployment)
@@ -609,6 +624,7 @@ for a local Postgres, `npm run db:push`, `npm run db:seed`, `npm run dev`).
 | `/api/setup` returns 500 | Database has no tables / can't connect. The start command runs `prisma db push`; verify `DATABASE_URL`. |
 | AI item entry returns 503 | `ANTHROPIC_API_KEY` not set (optional feature). |
 | Photos don't upload/show | Volume not attached, or `/api/photos` blocked. Ensure a Volume is mounted. |
+| Photo uploads fail / volume warning in Railway | The volume is full. Settings → **Photo storage → Shrink older photos**, then resize the volume in Railway if needed. |
 | Card payments don't charge | Expected — Clover orders are created, but card capture needs a Clover device. |
 
 **Reading logs:** Railway → app service → latest deployment → **View logs** →

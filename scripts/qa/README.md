@@ -60,3 +60,8 @@ kept as typed, and the kiosk still finds returning customers.
 `12-consignor-show.mjs` checks the Consignors **Show** dropdown: per-consignor item
 counts (in store / past their period / asked back) and that each choice filters the
 list in the browser, together with search.
+
+`13-photo-storage.mjs` checks photos are shrunk on upload (2000 px max, PNG logos
+kept, small photos untouched) and Settings → Photo storage (report + "Shrink older
+photos" in place, same link). Run the app with `UPLOAD_DIR=<scratch dir>` and pass
+the same `UPLOAD_DIR` to the test.

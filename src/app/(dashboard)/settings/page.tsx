@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useOrigin } from "@/lib/use-origin";
 import { TagPrintSettings } from "@/components/inventory/tag-print-settings";
+import { PhotoStorage } from "@/components/settings/photo-storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -201,6 +202,8 @@ export default function SettingsPage() {
   return (
     <div className="px-11 pt-9 pb-6 max-w-2xl mx-auto space-y-6 max-[767px]:px-5 max-[767px]:pt-6">
       <h1 className="font-serif text-[40px] sm:text-[48px] leading-none text-ink">Settings</h1>
+
+      <PhotoStorage />
 
       {/* Store Info */}
       <Card>

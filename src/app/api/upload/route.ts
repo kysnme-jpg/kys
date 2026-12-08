@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { UPLOAD_ROOT } from "@/lib/storage";
+import { shrinkImage } from "@/lib/image-shrink";
 
 export const runtime = "nodejs";
 
@@ -12,7 +13,7 @@ const MB = 1024 * 1024;
 // What may be uploaded. Item photos are images; the Website manager can also
 // upload videos (gallery), a PDF (consignment agreement) and music.
 const KINDS: Record<string, { types: Record<string, string>; max: number; label: string }> = {
-  image: { types: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }, max: 10 * MB, label: "JPEG, PNG, WEBP or GIF images (max 10 MB)" },
+  image: { types: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }, max: 25 * MB, label: "JPEG, PNG, WEBP or GIF images (max 25 MB)" },
   video: { types: { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" }, max: 100 * MB, label: "MP4, WEBM or MOV videos (max 100 MB)" },
   pdf: { types: { "application/pdf": "pdf" }, max: 20 * MB, label: "PDF files (max 20 MB)" },
   audio: { types: { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a" }, max: 25 * MB, label: "MP3 or M4A audio (max 25 MB)" },
@@ -35,13 +36,20 @@ export async function POST(req: NextRequest) {
   }
 
   const storeId = (session.user as any).storeId;
-  const filename = `${randomUUID()}.${ext}`;
 
   try {
     const dir = path.join(UPLOAD_ROOT, storeId);
     await mkdir(dir, { recursive: true });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
+    // Photos are resized to at most 2000px and re-compressed (see image-shrink).
+    let buffer: Buffer = Buffer.from(await file.arrayBuffer());
+    let savedExt = ext;
+    if (kindName === "image" || !KINDS[kindName]) {
+      const shrunk = await shrinkImage(buffer, ext);
+      buffer = shrunk.buffer;
+      savedExt = shrunk.ext;
+    }
+    const filename = `${randomUUID()}.${savedExt}`;
     await writeFile(path.join(dir, filename), buffer);
 
     // Relative URL served by /api/photos — domain-independent, works for the

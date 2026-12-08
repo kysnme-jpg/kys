@@ -92,7 +92,7 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
             <div className="flex flex-col items-center gap-2 text-gray-500">
               <Upload className="h-8 w-8" />
               <p className="text-sm font-medium">Drop photos here or click to browse</p>
-              <p className="text-xs text-gray-400">JPEG, PNG, WEBP · Max 10MB each · {maxPhotos - value.length} remaining</p>
+              <p className="text-xs text-gray-400">JPEG, PNG, WEBP · Max 25MB each · {maxPhotos - value.length} remaining</p>
             </div>
           )}
         </div>

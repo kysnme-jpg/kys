@@ -133,7 +133,9 @@ checks or edits at the counter.
 3. **AI Item Entry (optional):** drop a photo and the assistant fills in the
    title, brand, category, condition, size, color, description, and a suggested
    price for you to review.
-4. **Photos:** drag-and-drop photos; the first is the main image.
+4. **Photos:** drag-and-drop photos; the first is the main image. Photos (up to
+   25 MB each) are shrunk automatically when saved, so they upload from your phone
+   at full quality but take up far less storage.
 5. **Custom SKU (optional):** type your own SKU (e.g. `CC-DRESS-001`) or leave
    it blank to auto-generate.
 6. **Barcode:** scan a barcode into this field (or leave blank to use the SKU).
@@ -1011,6 +1013,15 @@ kiosk, layaway, borrowed, appointments, Sip & Shop, staff, imports and the websi
 forms. Numbers that aren't regular 10-digit US numbers (international numbers, or
 ones with an extension like "ext 4") are kept exactly as typed. The kiosk still
 recognises returning customers whichever way they type their number.
+
+## Photo storage (owner only)
+**Settings → Photo storage** shows how much of the photo storage is used (a red
+bar means it's getting full) and how many photos and videos you have. New photos are
+shrunk automatically. If photos were added before that, you'll see **Shrink N older
+photos** — press it and keep the page open until it says **Done**. The photos look
+the same on the website and in the dashboard, but take a fraction of the space. This
+can't be undone (the full-size originals are replaced), which is fine for the
+website and tags.
 
 ## Quick tips
 - **Scanning works anywhere there's a field** — the scanner just "types" the

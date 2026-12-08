@@ -36,6 +36,17 @@ check("Contact page is public", r.status === 200, String(r.status));
 check("…with call, email, directions and a map", txt(r).includes("Call 443-815-1047") && r.text.includes("mailto:hello@classic.example") && r.text.includes("maps/dir/") && /<iframe[^>]+google\.com\/maps\?q=/.test(r.text));
 check("…hours and the parking note", txt(r).includes("Wednesday") && txt(r).includes("QA-PARKING"));
 
+r = await anon().get("/services");
+check("Services booking has a tap-to-call line", txt(r).includes("Prefer to talk? Call us at") && r.text.includes('href="tel:4438151047"'));
+r = await anon().get("/consign");
+check("Consign page has a tap-to-call line", txt(r).includes("Questions about consigning? Call us at"));
+r = await anon().get(`/item/${dg.id}`);
+check("item pages offer a call next to the hold form", txt(r).includes("Or call the boutique at") && r.text.includes('href="tel:4438151047"'));
+r = await anon().get("/about");
+check("About page shows the number", r.text.includes('href="tel:4438151047"'));
+r = await anon().get("/policies");
+check("Policies page shows the number", txt(r).includes("443-815-1047"));
+
 section("2. Shorter menu");
 r = await anon().get("/");
 const nav = /<nav class="cc-nav"[\s\S]*?<\/nav>/.exec(r.text)?.[0] || "";

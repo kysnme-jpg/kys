@@ -10,6 +10,7 @@ import { todayIn } from "@/lib/day-range";
 import { ItemPhotos, RequestForm } from "@/components/site/interactive";
 import { ProductCard } from "@/components/site/cards";
 import { Sparkles } from "@/components/site/sparkles";
+import { CallLine } from "@/components/site/call-line";
 import { itemDisplayName, productJsonLd, jsonLd } from "@/lib/site-seo";
 import { getBaseUrl } from "@/lib/base-url";
 
@@ -111,6 +112,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                     Online checkout is coming soon.
                   </p>
                   <RequestForm kind="HOLD" itemId={item.id} itemTitle={item.title} today={todayIn(store.timezone)} />
+                  <CallLine phone={store.phone} lead="Or call the boutique at" style={{ marginTop: 14 }} />
                 </div>
               )}
 

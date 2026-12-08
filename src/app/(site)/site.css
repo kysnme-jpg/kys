@@ -344,3 +344,5 @@
   .cc-filters:not([data-open]) .cc-filters-body { display: none; }
   .cc-filters[data-open] .cc-filters-body { margin-top: 20px; }
 }
+.cc-call-line { margin: 0; font-size: 16px; color: var(--cc-body); }
+.cc-site .cc-call-line a { font-weight: 600; white-space: nowrap; }

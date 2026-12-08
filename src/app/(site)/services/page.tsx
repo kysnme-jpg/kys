@@ -5,6 +5,7 @@ import { getSiteContent, getSiteStore } from "@/lib/site";
 import { todayIn } from "@/lib/day-range";
 import { BOOKABLE_SERVICES, BOOKING_TIMES, SITE_SERVICES, serviceHref } from "@/lib/site-services";
 import { RequestForm } from "@/components/site/interactive";
+import { CallLine } from "@/components/site/call-line";
 import { StylistCards } from "@/components/site/social";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { HoursList, PageHero } from "@/components/site/blocks";
@@ -67,6 +68,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
               We&apos;ll confirm by email or text. Dropping off items to consign? Use our{" "}
               <Link href="/book">consignment drop-off booking</Link> (Saturdays, 12–3 pm).
             </p>
+            <CallLine phone={store.phone} style={{ marginTop: 12 }} />
             <div className="cc-box" style={{ marginTop: 22 }}>
               <p className="cc-eyebrow" style={{ color: "var(--cc-plum)", fontWeight: 600 }}>Boutique hours</p>
               <HoursList hours={content.hours} />

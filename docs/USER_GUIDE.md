@@ -670,8 +670,10 @@ Staff sign in at **/login**; the website footer also has a **Staff login** link.
   the footer.
 - **Phone number** (tap to call), **email** and **Get directions** are in the
   header, the footer and on the **Contact** page, which also has a Google map, the
-  hours and your **parking note**. The phone number and email come from
-  **Settings → Store Information** — make sure both are filled in.
+  hours and your **parking note**. The store number (**443-841-9730**) also shows as
+  a tap-to-call line on the Services booking form, the Consign page and next to
+  every item's hold form. The phone number and email come from
+  **Settings → Store Information** — change them there and the whole website updates.
 - **Home page:** the headline *“Classic style, consciously consigned.”* and what the
   store is sit beside the home photo (never on top of it), with the style quotes
   underneath in smaller type.

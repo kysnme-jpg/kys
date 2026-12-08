@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSiteContent, getSiteStore } from "@/lib/site";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
 import { PageHero } from "@/components/site/blocks";
+import { CallLine } from "@/components/site/call-line";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default async function ConsignPage() {
             )}
             <Link href="/portal/login" className="cc-btn cc-btn-outline">Consignor login</Link>
           </div>
+          <CallLine phone={store.phone} lead="Questions about consigning? Call us at" style={{ marginTop: 18 }} />
         </PageHero>
       </section>
 

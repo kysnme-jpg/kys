@@ -1035,8 +1035,13 @@ prepared file:
 - A **customers** file.
 
 The page shows a preview (counts) before you confirm. Records are matched by
-email so nothing is duplicated. (Preparing these files from spreadsheets is
-done with help from your admin.)
+email so nothing is duplicated: items for a consignor who's already in the system
+(same email) are added to that consignor and use **their** split. Imported items
+get the same short SKUs as items added by hand (so tags print normally), and they
+**never go on the website** — add them later with **Inventory → Add to website** if
+you want. Importing the same file twice doesn't add the items again. An item
+without a price comes in at $0 — open it and set the price. (Preparing these files
+from spreadsheets is done with help from your admin.)
 
 ---
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { generateSKU } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
@@ -47,17 +48,22 @@ export async function POST(req: NextRequest) {
   }
 
   // Pre-load existing consignors (match by email) to avoid duplicates.
-  const existing = await db.consignor.findMany({ where: { storeId }, select: { id: true, email: true } });
+  const existing = await db.consignor.findMany({ where: { storeId }, select: { id: true, email: true, splitPercent: true } });
   const byEmail = new Map<string, string>();
-  for (const c of existing) if (c.email) byEmail.set(c.email.toLowerCase(), c.id);
+  const splitOf = new Map<string, number>();
+  for (const c of existing) {
+    if (c.email) byEmail.set(c.email.toLowerCase(), c.id);
+    splitOf.set(c.id, c.splitPercent);
+  }
 
   let createdConsignors = 0;
   let createdItems = 0;
   let skippedItems = 0;
 
   for (const c of consignors) {
-    const split = typeof c.splitPercent === "number" ? c.splitPercent : 50;
     let consignorId = c.email ? byEmail.get(String(c.email).toLowerCase()) : undefined;
+    // An existing consignor keeps their own split; a new one gets the file's (or 50%).
+    const split = consignorId ? (splitOf.get(consignorId) ?? 50) : typeof c.splitPercent === "number" ? c.splitPercent : 50;
 
     if (!consignorId) {
       const created = await db.consignor.create({
@@ -84,6 +90,7 @@ export async function POST(req: NextRequest) {
       .map((it) => ({
         storeId,
         consignorId,
+        sku: generateSKU(), // the same short SKU as items added by hand (fits the tags)
         title: String(it.title),
         brand: it.brand || null,
         size: it.size != null ? String(it.size) : null,

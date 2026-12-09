@@ -76,3 +76,7 @@ sections hidden, the Google profile link, consignment terms, item titles without
 repeated brand, sharing tags and structured data, and (in a browser) the phone
 menu/search buttons, ticker pause, two-per-row phone grid, folded phone filters and
 the later pop-up (~40 s real time).
+
+`16-import.mjs` checks the import: items for an existing consignor (matched by email)
+get short 8-character SKUs, that consignor's split, stay off the website, and a
+second run adds nothing.

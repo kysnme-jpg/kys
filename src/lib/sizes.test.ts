@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canonicalSize, compareSizes } from "./site-shop";
+import { canonicalSize, compareSizes } from "./sizes";
 
 describe("canonicalSize", () => {
   it("tidies hand-typed sizes", () => {

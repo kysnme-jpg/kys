@@ -80,3 +80,7 @@ the later pop-up (~40 s real time).
 `16-import.mjs` checks the import: items for an existing consignor (matched by email)
 get short 8-character SKUs, that consignor's split, stay off the website, and a
 second run adds nothing.
+
+`17-consignor-items.mjs` checks the consignor page's Items tab: search (title, brand,
+size), Show (status), Sort (price, size), Select all shown, Show all, and that the
+sort is remembered.

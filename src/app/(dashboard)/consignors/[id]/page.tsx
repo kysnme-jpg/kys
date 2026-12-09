@@ -11,10 +11,12 @@ import { TagEditor } from "@/components/tags/tag-editor";
 import { Modal } from "@/components/ui/modal";
 import { PrintKysTagButton, printKysTags } from "@/components/inventory/label-print";
 import { formatCurrency, formatDate, calcConsignorCredit } from "@/lib/utils";
+import { canonicalSize, compareSizes } from "@/lib/sizes";
 import Link from "next/link";
 import {
   ArrowLeft, DollarSign, Package, Receipt, User, Phone, Mail, Plus, Pencil,
-  TrendingUp, CheckCircle, Clock, Banknote, Printer, FileText, Camera, Send, KeyRound, Eye
+  TrendingUp, CheckCircle, Clock, Banknote, Printer, FileText, Camera, Send, KeyRound, Eye,
+  Search,
 } from "lucide-react";
 
 interface ConsignorDetail {
@@ -50,6 +52,38 @@ const ledgerColors: Record<string, string> = {
   ADJUSTMENT: "text-blue-600",
 };
 
+type ItemSort = "newest" | "oldest" | "price-desc" | "price-asc" | "title" | "brand" | "size";
+const ITEM_SORTS: [ItemSort, string][] = [
+  ["newest", "Newest first"], ["oldest", "Oldest first"], ["price-desc", "Price: high to low"], ["price-asc", "Price: low to high"],
+  ["title", "Name A–Z"], ["brand", "Brand A–Z"], ["size", "Size"],
+];
+const ITEM_SHOWS: [string, string][] = [["all", "All items"], ["ACTIVE", "Active"], ["SOLD", "Sold"], ["RETURNED", "Returned"], ["DONATED", "Donated"], ["EXPIRED", "Expired"]];
+
+/** Search, status filter and sort for a consignor's items. */
+type ListItem = {
+  title: string; brand?: string | null; sku: string; barcode?: string | null; size?: string | null;
+  description?: string | null; color?: string | null; status: string; price: number; createdAt: string;
+};
+function filterItems<T extends ListItem>(items: T[], q: string, show: string, sort: ItemSort): T[] {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = items.filter((i) => {
+    if (show !== "all" && i.status !== show) return false;
+    if (!words.length) return true;
+    const hay = [i.title, i.brand, i.sku, i.barcode, i.size, i.description, i.color].filter(Boolean).join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  const by: Record<ItemSort, (a: T, b: T) => number> = {
+    newest: (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
+    oldest: (a, b) => +new Date(a.createdAt) - +new Date(b.createdAt),
+    "price-desc": (a, b) => b.price - a.price,
+    "price-asc": (a, b) => a.price - b.price,
+    title: (a, b) => String(a.title).localeCompare(String(b.title)),
+    brand: (a, b) => String(a.brand || "~").localeCompare(String(b.brand || "~")) || String(a.title).localeCompare(String(b.title)),
+    size: (a, b) => compareSizes(canonicalSize(String(a.size || "~")), canonicalSize(String(b.size || "~"))) || String(a.title).localeCompare(String(b.title)),
+  };
+  return [...list].sort(by[sort]);
+}
+
 export default function ConsignorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
@@ -79,6 +113,13 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
   const [tagBlankPrice, setTagBlankPrice] = useState(false);
   // Items ticked for tag printing (Items tab).
   const [tagSel, setTagSel] = useState<Set<string>>(new Set());
+  // Items tab: search, show (status) and sort. The sort is remembered on this computer.
+  const [itemQ, setItemQ] = useState("");
+  const [itemShow, setItemShow] = useState("all");
+  const [itemSort, setItemSort] = useState<ItemSort>(() => {
+    try { const v = localStorage.getItem("cc.consignorItemSort"); return (ITEM_SORTS.some(([k]) => k === v) ? v : "newest") as ItemSort; } catch { return "newest"; }
+  });
+  const changeSort = (v: ItemSort) => { setItemSort(v); try { localStorage.setItem("cc.consignorItemSort", v); } catch {} };
   const toggleTagSel = (itemId: string) => setTagSel((prev) => { const n = new Set(prev); if (n.has(itemId)) n.delete(itemId); else n.add(itemId); return n; });
 
   const load = () => {
@@ -503,10 +544,20 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
 
         {/* Items tab */}
         {activeTab === "items" && (() => {
+          const shown = filterItems(consignor.items, itemQ, itemShow, itemSort);
+          const filtering = itemQ.trim() !== "" || itemShow !== "all";
           // Tags can only be printed for items still on the floor.
-          const printable = consignor.items.filter((i: any) => i.status === "ACTIVE");
-          const selected = printable.filter((i: any) => tagSel.has(i.id));
-          const allSelected = printable.length > 0 && selected.length === printable.length;
+          const allPrintable = consignor.items.filter((i: any) => i.status === "ACTIVE");
+          const printable = shown.filter((i) => i.status === "ACTIVE");
+          const selected = allPrintable.filter((i: any) => tagSel.has(i.id));
+          const shownSelected = printable.filter((i) => tagSel.has(i.id));
+          const allSelected = printable.length > 0 && shownSelected.length === printable.length;
+          // Select all ticks (or unticks) only the items shown, keeping other ticks.
+          const toggleShown = () => {
+            const next = new Set(tagSel);
+            for (const i of printable) { if (allSelected) next.delete(i.id); else next.add(i.id); }
+            setTagSel(next);
+          };
           const printSelected = () => {
             if (!selected.length) return;
             printKysTags(
@@ -523,12 +574,30 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                     <input
                       type="checkbox"
                       checked={allSelected}
-                      ref={(el) => { if (el) el.indeterminate = selected.length > 0 && !allSelected; }}
-                      onChange={() => setTagSel(allSelected ? new Set() : new Set(printable.map((i: any) => i.id)))}
+                      ref={(el) => { if (el) el.indeterminate = shownSelected.length > 0 && !allSelected; }}
+                      onChange={toggleShown}
                       className="h-5 w-5 rounded border-gray-300"
                     />
-                    Select all ({printable.length})
+                    {filtering ? `Select all shown (${printable.length})` : `Select all (${printable.length})`}
                   </label>
+                )}
+                {consignor.items.length > 0 && (
+                  <>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input value={itemQ} onChange={(e) => setItemQ(e.target.value)} placeholder="Search items, SKU, size…" aria-label="Search this consignor's items" className="pl-9 h-10 w-56 sm:w-64" />
+                    </div>
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700">Show
+                      <select value={itemShow} onChange={(e) => setItemShow(e.target.value)} aria-label="Show items" className="h-10 rounded-[12px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] text-ink focus:outline-none focus:border-accent">
+                        {ITEM_SHOWS.map(([k, l]) => <option key={k} value={k}>{l}{k === "all" ? ` (${consignor.items.length})` : ` (${consignor.items.filter((i: any) => i.status === k).length})`}</option>)}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700">Sort
+                      <select value={itemSort} onChange={(e) => changeSort(e.target.value as ItemSort)} aria-label="Sort items" className="h-10 rounded-[12px] border-[1.5px] border-line bg-surface px-2.5 text-[15px] text-ink focus:outline-none focus:border-accent">
+                        {ITEM_SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                    </label>
+                  </>
                 )}
                 {selected.length > 0 && (
                   <>
@@ -536,6 +605,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                     <button onClick={() => setTagSel(new Set())} className="text-sm font-medium text-[var(--muted)] hover:text-ink">Clear</button>
                   </>
                 )}
+                {filtering && <span className="text-sm text-[var(--muted)]">{shown.length} of {consignor.items.length} shown{selected.length > shownSelected.length ? ` · ${selected.length - shownSelected.length} ticked items hidden` : ""}{" "}<button onClick={() => { setItemQ(""); setItemShow("all"); }} className="underline hover:text-ink">Show all</button></span>}
               </div>
               <div className="flex items-center gap-2">
               <Link href={`/inventory/intake?consignorId=${consignor.id}`}>
@@ -554,8 +624,10 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                   <Button className="gap-1.5"><Plus className="h-4 w-4" /> Add their first item</Button>
                 </Link>
               </div>
+            ) : shown.length === 0 ? (
+              <p className="py-6 text-center text-[var(--muted)]">No items match. <button onClick={() => { setItemQ(""); setItemShow("all"); }} className="underline hover:text-ink">Show all</button></p>
             ) : (
-              consignor.items.map((item: any) => (
+              shown.map((item: any) => (
                 <div key={item.id} className={`flex items-center gap-4 p-3 bg-white rounded-lg border ${tagSel.has(item.id) && item.status === "ACTIVE" ? "border-accent" : "border-gray-200"}`}>
                   <input
                     type="checkbox"
@@ -574,7 +646,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-900 text-sm">{item.title}</p>
                     <p className="text-xs text-gray-500">
-                      {[item.brand, `SKU: ${item.sku}`, item.location ? (item.location === "STORAGE" ? "Storage" : "In-store") : null].filter(Boolean).join(" · ")}
+                      {[item.brand, item.size ? `Size ${item.size}` : null, `SKU: ${item.sku}`, item.location ? (item.location === "STORAGE" ? "Storage" : "In-store") : null].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="text-right">

@@ -486,6 +486,13 @@ events (they run **7:00–10:00 PM**).
 - Edit an event to change the date/guests or set it **Completed** / **Cancelled**.
 
 ### Consignor detail page
+- **Items tab — search, Show and Sort:** next to **Select all**, type in the search
+  box to find an item by name, brand, SKU, size, color or description. **Show** picks
+  All items, Active, Sold, Returned, Donated or Expired (each with a count), and
+  **Sort** orders them by newest, oldest, price, name, brand or **size** (XS → 3XL, then
+  numbers). Your sort choice is remembered on that computer. Each row shows the size.
+  While searching, **Select all shown** ticks only the items you can see (other ticks
+  are kept), so you can print tags for just those.
 Shows KPI cards (balance, earned, active, sold), and tabs for **Items**,
 **Ledger** (every credit/debit), and **Payouts**. You can **issue a payout**
 here (Check / Cash / ACH).

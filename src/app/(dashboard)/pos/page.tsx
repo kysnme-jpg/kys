@@ -191,7 +191,7 @@ export default function POSPage() {
       }
       const res = await fetch("/api/sales", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: cart.map((i) => ({ itemId: i.id, price: i.price })), paymentMethod, discountAmount: discount + pointsDiscount, customerId: customer?.id, pointsRedeemed: pointsToRedeem, cloverOrderId }),
+        body: JSON.stringify({ items: cart.map((i) => ({ itemId: i.id, price: i.price })), paymentMethod, discountAmount: discount + pointsDiscount, pointsDiscount, customerId: customer?.id, pointsRedeemed: pointsToRedeem, cloverOrderId }),
       });
       if (res.ok) {
         const sale = await res.json();

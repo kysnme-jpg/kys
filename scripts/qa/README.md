@@ -84,3 +84,9 @@ second run adds nothing.
 `17-consignor-items.mjs` checks the consignor page's Items tab: search (title, brand,
 size), Show (status), Sort (price, size), Select all shown, Show all, and that the
 sort is remembered.
+
+`18-discount-share.mjs` checks that register discounts are shared with consignors
+($150 item, $75 off, 50% → $37.50), across a mixed sale, that loyalty points aren't
+shared, that refunds take back exactly what was credited, and that full-price sales
+are unchanged. The migration `*_sale_item_discount` also corrects past discounted
+sales once (a "Discount share" ledger line per affected sale).

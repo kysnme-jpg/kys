@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { z } from "zod";
-import { calcConsignorCredit } from "@/lib/utils";
+import { lineCredit, shareDiscount } from "@/lib/sale-discount";
 import { chargeItemFees } from "@/lib/item-fees";
 import { sendItemSoldEmail } from "@/lib/email";
 import { fireWebhook } from "@/lib/webhooks";
@@ -17,6 +17,8 @@ const createSaleSchema = z.object({
   paymentMethod: z.enum(["CASH", "CARD_CLOVER", "STORE_CREDIT", "SPLIT"]).default("CARD_CLOVER"),
   customerId: z.string().optional(),
   discountAmount: z.number().min(0).default(0),
+  /** The part of discountAmount paid with loyalty points (the store's reward — not shared with consignors). */
+  pointsDiscount: z.number().min(0).default(0),
   pointsRedeemed: z.number().int().min(0).default(0),
   cloverOrderId: z.string().optional(),
   receiptEmail: z.string().email().optional(),
@@ -96,6 +98,11 @@ export async function POST(req: NextRequest) {
   } else if (data.pointsRedeemed > 0) {
     return NextResponse.json({ error: "Attach a customer to redeem points." }, { status: 400 });
   }
+  // A register discount is shared by the items (and so by their consignors);
+  // the loyalty-points part is the store's and isn't.
+  const sharedDiscount = Math.max(0, data.discountAmount - Math.min(data.pointsDiscount, data.discountAmount));
+  const lineDiscounts = shareDiscount(data.items.map((i) => i.price), sharedDiscount);
+  const discountOf = (idx: number) => lineDiscounts[idx] ?? 0;
   const taxAmount = parseFloat(((subtotal - data.discountAmount) * store.taxRate).toFixed(2));
   const total = parseFloat((subtotal - data.discountAmount + taxAmount).toFixed(2));
 
@@ -117,12 +124,13 @@ export async function POST(req: NextRequest) {
         receiptEmail: data.receiptEmail,
         notes: data.notes,
         items: {
-          create: data.items.map((saleItem: any) => {
+          create: data.items.map((saleItem: any, idx: number) => {
             const item = itemRecords.find((i) => i.id === saleItem.itemId)!;
             const split = item.splitPercent ?? item.consignor?.splitPercent ?? 50;
             return {
               itemId: saleItem.itemId,
               price: saleItem.price,
+              discount: discountOf(idx),
               splitPercent: split,
             };
           }),
@@ -131,10 +139,11 @@ export async function POST(req: NextRequest) {
     });
 
     // Mark items as sold and create ledger credits for each consignor
-    for (const saleItem of data.items as any[]) {
+    for (const [idx, saleItem] of (data.items as any[]).entries()) {
       const item = itemRecords.find((i: any) => i.id === saleItem.itemId)!;
       const split = item.splitPercent ?? item.consignor?.splitPercent ?? 50;
-      const credit = calcConsignorCredit(saleItem.price, split);
+      const off = discountOf(idx);
+      const credit = lineCredit(saleItem.price, off, split);
 
       // Only flip ACTIVE → SOLD; if another register sold it a moment ago this
       // matches nothing and the whole sale rolls back (no double-selling).
@@ -151,7 +160,9 @@ export async function POST(req: NextRequest) {
             saleId: sale.id,
             type: "SALE_CREDIT",
             amount: credit,
-            note: `Sale of "${item.title}" — ${split}% split`,
+            note: off > 0
+              ? `Sale of "${item.title}" — $${saleItem.price.toFixed(2)} less $${off.toFixed(2)} discount, ${split}% split`
+              : `Sale of "${item.title}" — ${split}% split`,
           },
         });
 
@@ -189,11 +200,11 @@ export async function POST(req: NextRequest) {
   // Post-sale: fire emails + webhooks (non-blocking)
   const notifyPromises: Promise<any>[] = [];
 
-  for (const saleItem of data.items as any[]) {
+  for (const [idx, saleItem] of (data.items as any[]).entries()) {
     const item = itemRecords.find((i: any) => i.id === saleItem.itemId)!;
     if (item.consignorId && item.type === "CONSIGNED" && item.consignor?.email) {
       const split = item.splitPercent ?? item.consignor.splitPercent ?? 50;
-      const credit = calcConsignorCredit(saleItem.price, split);
+      const credit = lineCredit(saleItem.price, discountOf(idx), split);
       const updatedConsignor = await db.consignor.findUnique({ where: { id: item.consignorId } });
 
       notifyPromises.push(
@@ -201,7 +212,7 @@ export async function POST(req: NextRequest) {
           to: item.consignor.email,
           consignorName: `${item.consignor.firstName} ${item.consignor.lastName}`,
           itemTitle: item.title,
-          salePrice: saleItem.price,
+          salePrice: Math.round((saleItem.price - discountOf(idx)) * 100) / 100,
           consignorShare: credit,
           charges: feesCharged.get(item.id) ?? 0,
           newBalance: updatedConsignor?.balance ?? credit,

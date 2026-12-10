@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { calcConsignorCredit } from "@/lib/utils";
+import { lineCredit } from "@/lib/sale-discount";
 import { chargedFeesTotal, returnItemFees } from "@/lib/item-fees";
 
 // Work out how much a consignor was credited for a sold item, so a refund can
@@ -17,7 +17,7 @@ async function creditForSoldItem(client: any, storeId: string, itemId: string) {
   });
   if (saleItem) {
     return {
-      credit: calcConsignorCredit(saleItem.price, saleItem.splitPercent),
+      credit: lineCredit(saleItem.price, saleItem.discount ?? 0, saleItem.splitPercent),
       saleId: saleItem.saleId as string | null,
       saleItem,
       ...customerRefund(saleItem),

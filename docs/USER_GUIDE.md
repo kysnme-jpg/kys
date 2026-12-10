@@ -36,11 +36,17 @@ The POS is where you ring up sales.
      and so on.
    - **Typing a name:** results appear below; click one to add it to the cart.
 2. **Review the cart** on the right — remove a line with the trash icon.
-3. **Discount (optional):** type a dollar amount in the Discount box.
+3. **Discount (optional):** type a dollar amount in the Discount box. **The
+   discount is shared with the consignor:** each item carries its share of it (by
+   price), and the consignor's split is worked out on what the item actually sold
+   for. Example: a $150 item with $75 off at a 50% split → **$37.50** to the
+   consignor (not $75). Store-owned items in the same sale take their share too.
+   The consignor's ledger line says e.g. *“$150.00 less $75.00 discount, 50% split”*.
 4. **Loyalty points (optional):**
    - In the **Loyalty Points** box, type the customer's **email** → **Find**.
    - Their available points show. Enter how many points to **redeem**
-     (100 points = $1). The discount is applied automatically.
+     (100 points = $1). The discount is applied automatically. Points are the
+     store's reward, so they **don't** reduce the consignor's share.
 5. **Choose payment:** **Card** (Clover) or **Cash**.
 6. Click **Charge $X.XX**.
 7. A **receipt** pops up — **Print Receipt** or Close. Points are awarded to the

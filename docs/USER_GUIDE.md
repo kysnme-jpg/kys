@@ -765,9 +765,13 @@ Owners and managers edit everything here; changes go live when you click
   consignment period, price reductions, unsold items, getting paid; **Start with the
   usual 5** adds those headings for you to complete — a term with no details isn't
   shown), and edit the **What we take / What we don't take** lists.
-- **Gallery:** upload a **photo or short video** (up to 100 MB) with a title,
-  description and date; it appears on the Gallery page right away, newest first.
-  **Hide** takes it off the website without deleting it; the trash can deletes it.
+- **Gallery:** upload a **photo, flyer or short video** (photos up to 25 MB, videos
+  up to 100 MB) with a title, description and date; it appears on the Gallery page
+  right away, newest first. Picked the wrong file before adding? The **✕** on the
+  picture (or **Remove**) clears it, and **Choose a different file** swaps it.
+  Once added, each photo under **On the gallery** has **Hide** (takes it off the
+  website without deleting it — **Show** brings it back) and a red **trash can**
+  (deletes it for good, after you confirm).
 - **Requests:** see below.
 
 ### Sponsorship, Testimonials and Stylists (Website page tabs)

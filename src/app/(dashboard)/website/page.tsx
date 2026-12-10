@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal } from "lucide-react";
+import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Music, Eye, EyeOff, RotateCcw, FlipHorizontal, X } from "lucide-react";
 import type { SiteContent, Sponsor, Stylist, Testimonial } from "@/lib/site-content";
 import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, CONSIGN_TERM_SUGGESTIONS, socialPlatform } from "@/lib/site-content";
 import { VisitorsTab } from "@/components/website/visitors-tab";
@@ -572,11 +572,15 @@ function GalleryTab() {
     <div className="flex flex-col gap-5">
       <section className={card}>
         <h2 className={h2}>Add to the gallery</h2>
-        <p className={`${hint} mt-1 mb-4`}>Photos (JPEG/PNG, up to 10 MB) or short videos (MP4/MOV, up to 100 MB) from events, fashion shows and makeovers. It goes live as soon as you add it.</p>
+        <p className={`${hint} mt-1 mb-4`}>Photos or flyers (JPEG/PNG, up to 25 MB) or short videos (MP4/MOV, up to 100 MB) from events, fashion shows and makeovers. It goes live as soon as you add it.</p>
         <div className="grid grid-cols-1 sm:grid-cols-[260px_1fr] gap-5">
           <div className="relative rounded-2xl overflow-hidden border-[1.5px] border-dashed border-line bg-chip aspect-square">
             {form.mediaUrl ? (
-              form.mediaType === "VIDEO" ? <video src={form.mediaUrl} controls className="absolute inset-0 w-full h-full object-cover bg-black" /> : <img src={form.mediaUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              <>
+                {form.mediaType === "VIDEO" ? <video src={form.mediaUrl} controls className="absolute inset-0 w-full h-full object-cover bg-black" /> : <img src={form.mediaUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                <button type="button" onClick={() => setForm((x) => ({ ...x, mediaUrl: "", mediaType: "IMAGE" }))} aria-label="Remove this photo or video"
+                  className="absolute top-2 right-2 h-9 w-9 rounded-full bg-black/60 text-white grid place-items-center hover:bg-black/80"><X className="h-4.5 w-4.5" /></button>
+              </>
             ) : (
               <button type="button" onClick={() => input.current?.click()} className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--muted)] hover:text-ink">
                 <span className="flex gap-2"><ImagePlus className="h-7 w-7" /><Film className="h-7 w-7" /></span>
@@ -594,6 +598,7 @@ function GalleryTab() {
             <div className="flex gap-2 flex-wrap">
               <Button type="button" onClick={add} disabled={busy || !form.mediaUrl || !form.title.trim()}>{busy ? "Working…" : "Add to gallery"}</Button>
               {form.mediaUrl && <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={busy}>Choose a different file</Button>}
+              {form.mediaUrl && <Button type="button" variant="outline" onClick={() => setForm((x) => ({ ...x, mediaUrl: "", mediaType: "IMAGE" }))} disabled={busy}>Remove</Button>}
             </div>
             {err && <p className="text-[14px] text-[var(--danger-ink)]">{err}</p>}
           </div>

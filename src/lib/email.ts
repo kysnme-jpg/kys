@@ -21,8 +21,21 @@ function broadcastBody(message: string) {
 }
 
 /** Full branded HTML for a broadcast (exported so the composer can preview it). */
-export function renderBroadcastHtml(subject: string, message: string, storeName: string): string {
-  return baseHtml(subject || storeName, broadcastBody(message), storeName);
+/** An uploaded flyer for an email blast: a picture shown in the email, or a PDF linked from it. */
+export type BroadcastFlyer = { url: string; kind: "image" | "pdf" };
+
+function flyerHtml(flyer: BroadcastFlyer, subject: string): string {
+  const url = flyer.url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const button = (label: string) =>
+    `<p style="margin:16px 0 0;text-align:center"><a href="${url}" style="display:inline-block;background:#b4532a;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">${label}</a></p>`;
+  if (flyer.kind === "pdf") return button("Open the flyer (PDF)");
+  const alt = (subject || "Flyer").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return `<p style="margin:20px 0 0"><a href="${url}"><img src="${url}" alt="${alt}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:8px" /></a></p>
+    <p style="margin:8px 0 0;text-align:center;font-size:13px"><a href="${url}" style="color:#b4532a">View the flyer</a></p>`;
+}
+
+export function renderBroadcastHtml(subject: string, message: string, storeName: string, flyer?: BroadcastFlyer | null): string {
+  return baseHtml(subject || storeName, broadcastBody(message) + (flyer ? flyerHtml(flyer, subject) : ""), storeName);
 }
 
 /**
@@ -35,11 +48,16 @@ export async function sendBroadcast(opts: {
   subject: string;
   message: string;
   storeName: string;
+  flyer?: BroadcastFlyer | null;
 }): Promise<{ sent: number; failed: number; skipped: boolean }> {
+  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer);
+  const subject = opts.subject || opts.storeName;
+  if (process.env.EMAIL_DRY_RUN === "1") {
+    console.log(`[email dry-run] broadcast to=${opts.recipients.length} subject=${subject} flyer=${opts.flyer?.url ?? "none"}`);
+    return { sent: opts.recipients.length, failed: 0, skipped: false };
+  }
   const r = getResend();
   if (!r) return { sent: 0, failed: 0, skipped: true };
-  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName);
-  const subject = opts.subject || opts.storeName;
 
   let sent = 0, failed = 0;
   const CHUNK = 100;
@@ -57,11 +75,12 @@ export async function sendBroadcast(opts: {
 
 /** Send a single test copy of a broadcast to one address. Returns the outcome. */
 export async function sendBroadcastTest(opts: {
-  to: string; subject: string; message: string; storeName: string;
+  to: string; subject: string; message: string; storeName: string; flyer?: BroadcastFlyer | null;
 }): Promise<{ ok: boolean; error?: string }> {
+  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer);
+  if (process.env.EMAIL_DRY_RUN === "1") { console.log(`[email dry-run] broadcast test to=${opts.to} flyer=${opts.flyer?.url ?? "none"}`); return { ok: true }; }
   const r = getResend();
   if (!r) return { ok: false, error: "RESEND_API_KEY is not set on the server." };
-  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName);
   try {
     const { error } = await r.emails.send({ from: FROM, to: opts.to, subject: `[TEST] ${opts.subject || opts.storeName}`, html });
     if (error) return { ok: false, error: (error as any).message || "Send failed." };

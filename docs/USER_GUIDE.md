@@ -948,10 +948,18 @@ manager only — same permission as Manage content.)
    email on file).
 2. **Write a subject and message.** Plain text — blank lines start new
    paragraphs — and we wrap it in your store's branded template automatically.
-3. **Preview** to see how it'll look.
-4. **Send test to me** first — it emails a copy to *your* address only, marked
+3. **Flyer (optional):** click **Upload a flyer** and choose a **picture** (JPG or
+   PNG) or a **PDF**.
+   - A **picture** shows full width in the email under your message, and tapping it
+     opens it full size. There's also a *View the flyer* link for email apps that
+     hide pictures until you allow them.
+   - A **PDF** gets an **Open the flyer (PDF)** button. It's a link rather than an
+     attachment, which keeps the email small and out of spam folders.
+   - The **✕** removes it. Recent blasts with a flyer say *(with flyer)*.
+4. **Preview** to see how it'll look.
+5. **Send test to me** first — it emails a copy to *your* address only, marked
    `[TEST]`, so you can check it before it goes out.
-5. **Send to N** — a confirmation shows the audience and count; confirm and it
+6. **Send to N** — a confirmation shows the audience and count; confirm and it
    goes out. Each person gets their **own** email (recipients never see each
    other's addresses).
 

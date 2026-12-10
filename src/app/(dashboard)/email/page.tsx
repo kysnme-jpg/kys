@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Mail, Send, Lock, Eye, Users, CheckCircle2, AlertCircle } from "lucide-react";
+import { Mail, Send, Lock, Eye, Users, CheckCircle2, AlertCircle, ImagePlus, FileText, X } from "lucide-react";
 import { AudienceSelect, type AudienceValue } from "@/components/audience/audience-select";
 import { describeAudience, type AudienceScope } from "@/lib/posts";
 
@@ -17,6 +17,22 @@ export default function EmailComposerPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
+  // Optional flyer: a picture shown in the email, or a PDF linked from it.
+  const [flyer, setFlyer] = useState<{ url: string; kind: "image" | "pdf"; name: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const uploadFlyer = async (file: File) => {
+    const kind = file.type === "application/pdf" ? "pdf" : "image";
+    setUploading(true); setNotice(null);
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("kind", kind);
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const d = await res.json().catch(() => ({}));
+    setUploading(false);
+    if (res.ok && d.url) setFlyer({ url: d.url, kind, name: file.name });
+    else setNotice({ kind: "err", text: d.error || "Couldn't upload the flyer." });
+  };
 
   const loadLog = useCallback(() => {
     fetch("/api/email-log?type=BROADCAST").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setLog(d.logs || []); });
@@ -40,7 +56,7 @@ export default function EmailComposerPage() {
 
   const payload = () => ({
     audienceScope: audience.scope, audienceRole: audience.role, audienceTag: audience.tag,
-    subject, message,
+    subject, message, flyerUrl: flyer?.url || null,
   });
 
   const sendTest = async () => {
@@ -60,7 +76,7 @@ export default function EmailComposerPage() {
     const d = await res.json().catch(() => ({}));
     if (res.ok) {
       setNotice({ kind: "ok", text: `Sent to ${d.sent} ${d.sent === 1 ? "person" : "people"}${d.failed ? ` — ${d.failed} failed` : ""}.` });
-      setSubject(""); setMessage(""); loadLog();
+      setSubject(""); setMessage(""); setFlyer(null); loadLog();
     } else setNotice({ kind: "err", text: d.error || "Send failed." });
   };
 
@@ -108,6 +124,29 @@ export default function EmailComposerPage() {
             <p className="text-[12px] text-[var(--muted)] mt-1">Plain text — we wrap it in your branded template automatically.</p>
           </div>
 
+          <div>
+            <label className="block text-[13px] font-semibold text-[var(--muted)] mb-1.5">Flyer (optional)</label>
+            {flyer ? (
+              <div className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line bg-surface p-3">
+                {flyer.kind === "image"
+                  ? <img src={flyer.url} alt="Flyer" className="h-20 w-16 rounded-lg object-cover border border-line" />
+                  : <div className="h-20 w-16 rounded-lg bg-chip grid place-items-center"><FileText className="h-7 w-7 text-accent" /></div>}
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-semibold text-ink truncate">{flyer.name}</p>
+                  <p className="text-[12.5px] text-[var(--muted)]">{flyer.kind === "image" ? "Shown in the email under your message (tap to see it full size)." : "The email gets an “Open the flyer (PDF)” button."}</p>
+                </div>
+                <button type="button" onClick={() => setFlyer(null)} aria-label="Remove the flyer" className="h-10 w-10 rounded-full hover:bg-chip grid place-items-center text-[var(--muted)]"><X className="h-4.5 w-4.5" /></button>
+              </div>
+            ) : (
+              <label className={`inline-flex items-center gap-2 rounded-full border-[1.5px] border-line px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-chip cursor-pointer ${uploading ? "opacity-60 pointer-events-none" : ""}`}>
+                <ImagePlus className="h-4.5 w-4.5" /> {uploading ? "Uploading…" : "Upload a flyer"}
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only"
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadFlyer(f); }} />
+              </label>
+            )}
+            <p className="text-[12px] text-[var(--muted)] mt-1">A picture (JPG or PNG) shows right in the email; a PDF gets a button to open it.</p>
+          </div>
+
           {notice && (
             <div className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-[14px] ${notice.kind === "ok" ? "bg-green-50 text-green-800" : "bg-red-50 text-[var(--danger-ink)]"}`}>
               {notice.kind === "ok" ? <CheckCircle2 className="h-5 w-5 shrink-0" /> : <AlertCircle className="h-5 w-5 shrink-0" />}
@@ -136,6 +175,9 @@ export default function EmailComposerPage() {
                       <p key={i} className="text-[14px] text-[#374151] leading-relaxed whitespace-pre-wrap">{p}</p>
                     ))}
                   </div>
+                  {flyer && (flyer.kind === "image"
+                    ? <img src={flyer.url} alt="Flyer" className="mt-4 w-full rounded-lg" />
+                    : <p className="mt-4 text-center"><span className="inline-block rounded-full bg-accent text-white font-bold text-[14px] px-5 py-2.5">Open the flyer (PDF)</span></p>)}
                   <p className="mt-6 text-[12px] text-[#9ca3af]">This email was sent by your store.</p>
                 </div>
               </div>

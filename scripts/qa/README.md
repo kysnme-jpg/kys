@@ -90,3 +90,7 @@ sort is remembered.
 shared, that refunds take back exactly what was credited, and that full-price sales
 are unchanged. The migration `*_sale_item_discount` also corrects past discounted
 sales once (a "Discount share" ledger line per affected sale).
+
+`19-email-flyer.mjs` checks the Email blast flyer: upload a picture (shown and in the
+preview), send a test with it, upload a PDF instead, and that only the store's own
+uploads can be used.

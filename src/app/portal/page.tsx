@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { formatCurrency, formatDate, calcConsignorCredit } from "@/lib/utils";
+import { PayoutEstimate } from "@/components/consignors/payout-estimate";
 import { ContentFeed } from "@/components/feed/content-feed";
 import {
   DollarSign, Package, TrendingUp, LogOut, ShoppingBag, Clock, Send,
@@ -19,7 +20,7 @@ interface Msg { id: string; sender: string; body: string; createdAt: string; }
 export default function PortalPage() {
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"items" | "ledger" | "messages" | "updates">("items");
+  const [tab, setTab] = useState<"items" | "payout" | "ledger" | "messages" | "updates">("items");
   const [preview, setPreview] = useState(false);
   const router = useRouter();
 
@@ -241,9 +242,9 @@ export default function PortalPage() {
         </section>
 
         {/* Tabs */}
-        <div className="inline-flex gap-1 bg-chip rounded-full p-1">
-          {([["items", `My items`], ["ledger", "Earnings"], ["messages", "Messages"], ["updates", "Updates"]] as const).map(([t, label]) => (
-            <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-[13.5px] font-semibold ${tab === t ? "bg-surface text-ink shadow-sm" : "text-[var(--muted)]"}`}>{label}</button>
+        <div className="inline-flex max-w-full overflow-x-auto gap-1 bg-chip rounded-full p-1">
+          {([["items", `My items`], ["payout", "Payout"], ["ledger", "Earnings"], ["messages", "Messages"], ["updates", "Updates"]] as const).map(([t, label]) => (
+            <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-[13.5px] font-semibold whitespace-nowrap ${tab === t ? "bg-surface text-ink shadow-sm" : "text-[var(--muted)]"}`}>{label}</button>
           ))}
         </div>
 
@@ -264,7 +265,10 @@ export default function PortalPage() {
                     </div>
                     <p className="text-[12px] text-[var(--muted)] mt-0.5">{[item.brand, item.size, item.condition].filter(Boolean).join(" · ")}</p>
                     <div className="flex items-center justify-between mt-2 gap-2">
-                      <p className="text-[14.5px] font-extrabold tabular-nums">{formatCurrency(item.price)}</p>
+                      <p className="text-[14.5px] font-extrabold tabular-nums">
+                        {item.status === "ACTIVE" && item.originalPrice != null && item.originalPrice > item.price + 0.004 && <span className="mr-1.5 text-[12px] font-semibold text-[var(--muted)] line-through"><span className="sr-only">was </span>{formatCurrency(item.originalPrice)}</span>}
+                        {formatCurrency(item.price)}
+                      </p>
                       <p className="text-[12px] font-bold text-accent">Your share {formatCurrency(calcConsignorCredit(item.price, item.splitPercent ?? data.splitPercent))}</p>
                     </div>
                     {item.status === "SOLD" && item.soldAt && (
@@ -289,6 +293,11 @@ export default function PortalPage() {
               </div>
             ))}
           </section>
+        )}
+
+        {/* Payout: what they'd get if everything in the store sells at today's prices */}
+        {tab === "payout" && (
+          <PayoutEstimate items={data.items} split={data.splitPercent} balance={data.balance} audience="consignor" />
         )}
 
         {/* Earnings / ledger */}

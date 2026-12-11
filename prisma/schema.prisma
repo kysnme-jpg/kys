@@ -227,6 +227,8 @@ model Item {
   status         ItemStatus @default(ACTIVE)
 
   price          Float
+  /// The price the item was first tagged at (set automatically); a lower price now means it was marked down.
+  originalPrice  Float?
   retailPrice    Float?     // original retail ("was") price, shown crossed out online
   costPrice      Float?
   location       String?    // IN_STORE | STORAGE

@@ -492,6 +492,16 @@ events (they run **7:00–10:00 PM**).
 - Edit an event to change the date/guests or set it **Completed** / **Cancelled**.
 
 ### Consignor detail page
+- **Payout tab — what they'd get:** shows **Balance owed now** (from items already
+  sold), their share of **every item still in the store** at today's prices (less any
+  charges still to come off, like dry cleaning), and the **Estimated total payout**
+  (the two added together). Each item is listed with its price, share, charges and
+  what they get. **Markdowns update it straight away:** lower an item's price and its
+  line shows the old price crossed out with *Marked down*, and the totals drop. (Items
+  remember the price they were first tagged at from Dec 11, 2026; earlier markdowns
+  weren't recorded.) A register discount is shared too, so the final amount can be a
+  little lower. The old Payouts tab is now **Payout history**. The Items tab also
+  shows a crossed-out old price on marked-down items.
 - **Items tab — search, Show and Sort:** next to **Select all**, type in the search
   box to find an item by name, brand, SKU, size, color or description. **Show** picks
   All items, Active, Sold, Returned, Donated or Expired (each with a count), and
@@ -1032,6 +1042,11 @@ leave it blank to use your store email).
 - **Consignor portal** (`/portal`) — consignors with portal access sign in to
   see their items, earnings, and balance, and to **request a payout**. They can
   also:
+  - **See their Payout tab** — the same estimate as on their consignor page: what
+    they've earned and not been paid yet, their share of everything still in the
+    store at today's prices (less pending charges), and the **estimated total**.
+    Marked-down items show the old price crossed out, and the totals update when a
+    price changes. (*My items* also shows the crossed-out old price.)
   - **Message the store** — a built-in message thread (Messages tab). Whatever
     they send lands on **their consignor page → Messages tab** on your end, and
     your replies show up in their portal. Two-way, in one place.

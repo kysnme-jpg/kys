@@ -34,7 +34,9 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
         select: {
           id: true, title: true, brand: true, size: true, color: true,
-          condition: true, price: true, status: true, soldAt: true,
+          condition: true, price: true, originalPrice: true, status: true, soldAt: true,
+          // Charges still to come off when it sells (dry cleaning, alterations…).
+          fees: { where: { chargedAt: null }, select: { label: true, amount: true } },
           returnRequestedAt: true,
           photoUrls: true, splitPercent: true, createdAt: true,
           category: { select: { name: true } },

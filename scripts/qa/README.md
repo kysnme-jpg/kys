@@ -97,3 +97,7 @@ uploads can be used.
 
 `20-gallery-remove.mjs` checks the Website → Gallery tab: removing a picked file before
 adding it (✕ and Remove), and Hide / delete on an added photo.
+
+`21-payout-tab.mjs` checks the Payout tab on the consignor page and in the portal:
+balance + share of items in the store (less pending charges) = estimated total, and
+that marking an item down lowers it and shows the old price crossed out.

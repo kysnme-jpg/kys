@@ -24,11 +24,17 @@ function createPrismaClient(): PrismaClient {
     if (Array.isArray(data)) data.forEach(fix);
     else if (data && typeof data === "object" && typeof data.phone === "string") data.phone = formatPhone(data.phone);
   };
+  // A new item remembers the price it was first tagged at, so a markdown later
+  // shows as "was $150 → $75" (on the consignor's Payout tab and portal).
+  const firstPrice = (data: any) => {
+    if (Array.isArray(data)) data.forEach(firstPrice);
+    else if (data && typeof data === "object" && typeof data.price === "number" && data.originalPrice === undefined) data.originalPrice = data.price;
+  };
   return client.$extends({
     query: {
       $allModels: {
-        create({ args, query }) { fix((args as any).data); return query(args); },
-        createMany({ args, query }) { fix((args as any).data); return query(args); },
+        create({ model, args, query }) { fix((args as any).data); if (model === "Item") firstPrice((args as any).data); return query(args); },
+        createMany({ model, args, query }) { fix((args as any).data); if (model === "Item") firstPrice((args as any).data); return query(args); },
         update({ args, query }) { fix((args as any).data); return query(args); },
         updateMany({ args, query }) { fix((args as any).data); return query(args); },
         upsert({ args, query }) { fix((args as any).create); fix((args as any).update); return query(args); },

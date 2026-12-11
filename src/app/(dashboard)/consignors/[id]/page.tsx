@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { PrintKysTagButton, printKysTags } from "@/components/inventory/label-print";
 import { formatCurrency, formatDate, calcConsignorCredit } from "@/lib/utils";
 import { canonicalSize, compareSizes } from "@/lib/sizes";
+import { PayoutEstimate } from "@/components/consignors/payout-estimate";
 import Link from "next/link";
 import {
   ArrowLeft, DollarSign, Package, Receipt, User, Phone, Mail, Plus, Pencil,
@@ -90,7 +91,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
   const [consignor, setConsignor] = useState<ConsignorDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [payoutOpen, setPayoutOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"items" | "ledger" | "payouts" | "messages">("items");
+  const [activeTab, setActiveTab] = useState<"items" | "payout" | "ledger" | "payouts" | "messages">("items");
   const [messages, setMessages] = useState<any[]>([]);
   const [msgDraft, setMsgDraft] = useState("");
   const [msgSending, setMsgSending] = useState(false);
@@ -525,7 +526,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
       {/* Tabs */}
       <div>
         <div className="flex gap-1 border-b border-gray-200 mb-4">
-          {(["items", "ledger", "payouts", "messages"] as const).map((tab) => (
+          {(["items", "payout", "ledger", "payouts", "messages"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -535,12 +536,17 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                   : "border-transparent text-gray-500 hover:text-gray-700"
               }`}
             >
-              {tab}
+              {tab === "payouts" ? "Payout history" : tab}
               {tab === "items" && <span className="ml-1.5 text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">{consignor.items.length}</span>}
               {tab === "messages" && messages.length > 0 && <span className="ml-1.5 text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">{messages.length}</span>}
             </button>
           ))}
         </div>
+
+        {/* Payout tab: what they'd get if everything in the store sells at today's prices */}
+        {activeTab === "payout" && (
+          <PayoutEstimate items={consignor.items} split={consignor.splitPercent} balance={consignor.balance} audience="staff" />
+        )}
 
         {/* Items tab */}
         {activeTab === "items" && (() => {
@@ -650,6 +656,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                     </p>
                   </div>
                   <div className="text-right">
+                    {item.originalPrice != null && item.originalPrice > item.price + 0.004 && <p className="text-xs text-gray-500 line-through"><span className="sr-only">was </span>{formatCurrency(item.originalPrice)}</p>}
                     <p className="font-semibold text-gray-900">{formatCurrency(item.price)}</p>
                     {item.costPrice != null && <p className="text-xs text-gray-500">Cost {formatCurrency(item.costPrice)}</p>}
                     <p className="text-xs text-gray-500">{calcConsignorCredit(item.price, item.splitPercent ?? consignor.splitPercent).toFixed(2)} to consignor</p>

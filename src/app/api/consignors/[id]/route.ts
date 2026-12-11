@@ -15,7 +15,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     include: {
       items: {
         orderBy: { createdAt: "desc" },
-        include: { category: { select: { name: true } } },
+        include: {
+          category: { select: { name: true } },
+          // Charges still to come off when it sells (for the Payout tab).
+          fees: { where: { chargedAt: null }, select: { label: true, amount: true } },
+        },
       },
       ledgerEntries: {
         orderBy: { createdAt: "desc" },

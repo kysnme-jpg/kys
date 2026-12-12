@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PhotoUploadProps {
@@ -61,6 +61,16 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
     onChange(value.filter((u) => u !== url));
   };
 
+  // Reorder: the first photo is the main one (shown first on the website and tags).
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= value.length || from === to) return;
+    const next = [...value];
+    const [photo] = next.splice(from, 1);
+    next.splice(to, 0, photo);
+    onChange(next);
+  };
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+
   return (
     <div className="space-y-3">
       {/* Drop zone */}
@@ -101,27 +111,49 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {/* Photo grid */}
+      {value.length > 1 && <p className="text-xs text-gray-500">The first photo is the <b>main</b> one. Use the arrows or ★ (or drag) to change the order.</p>}
       {value.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {value.map((url, i) => (
-            <div key={url} className="relative aspect-square group">
-              <img
-                src={url}
-                alt={`Photo ${i + 1}`}
-                className="w-full h-full object-cover rounded-lg border border-gray-200"
-              />
-              {i === 0 && (
-                <div className="absolute bottom-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
-                  Main
+            <div key={url} className="space-y-1">
+              <div
+                className={cn("relative aspect-square group rounded-lg", dragFrom !== null && dragFrom !== i && "ring-2 ring-transparent hover:ring-indigo-400")}
+                draggable
+                onDragStart={(e) => { setDragFrom(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/x-photo-index", String(i)); }}
+                onDragEnd={() => setDragFrom(null)}
+                onDragOver={(e) => { if (dragFrom !== null) { e.preventDefault(); e.stopPropagation(); } }}
+                onDrop={(e) => { if (dragFrom === null) return; e.preventDefault(); e.stopPropagation(); move(dragFrom, i); setDragFrom(null); }}
+                title="Drag to change the order"
+              >
+                <img
+                  src={url}
+                  alt={`Photo ${i + 1}${i === 0 ? " (main)" : ""}`}
+                  className="w-full h-full object-cover rounded-lg border border-gray-200 cursor-grab"
+                />
+                {i === 0 && (
+                  <div className="absolute bottom-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
+                    Main
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removePhoto(url)}
+                  aria-label={`Remove photo ${i + 1}`}
+                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {value.length > 1 && (
+                <div className="flex items-center justify-center gap-1">
+                  <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move photo ${i + 1} left`} title="Move left"
+                    className="h-8 w-8 grid place-items-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => move(i, 0)} disabled={i === 0} aria-label={`Make photo ${i + 1} the main photo`} title={i === 0 ? "Main photo" : "Make main"}
+                    className={cn("h-8 w-8 grid place-items-center rounded-full border", i === 0 ? "border-amber-300 bg-amber-50 text-amber-500" : "border-gray-200 text-gray-600 hover:bg-gray-100")}><Star className={cn("h-4 w-4", i === 0 && "fill-current")} /></button>
+                  <button type="button" onClick={() => move(i, i + 1)} disabled={i === value.length - 1} aria-label={`Move photo ${i + 1} right`} title="Move right"
+                    className="h-8 w-8 grid place-items-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
                 </div>
               )}
-              <button
-                type="button"
-                onClick={() => removePhoto(url)}
-                className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
             </div>
           ))}
           {value.length < maxPhotos && uploading && (

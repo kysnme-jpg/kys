@@ -142,6 +142,11 @@ checks or edits at the counter.
 4. **Photos:** drag-and-drop photos; the first is the main image. Photos (up to
    25 MB each) are shrunk automatically when saved, so they upload from your phone
    at full quality but take up far less storage.
+   **Change the order:** under each photo, **‹ ›** move it left or right and **★**
+   makes it the **main** photo (the first one — shown first on the website). On a
+   computer you can also drag a photo onto another spot. Click **Save Item** to keep
+   the new order. Example: to move the main photo to the end, click its **›** until
+   it's last.
 5. **Custom SKU (optional):** type your own SKU (e.g. `CC-DRESS-001`) or leave
    it blank to auto-generate.
 6. **Barcode:** scan a barcode into this field (or leave blank to use the SKU).

@@ -101,3 +101,6 @@ adding it (✕ and Remove), and Hide / delete on an added photo.
 `21-payout-tab.mjs` checks the Payout tab on the consignor page and in the portal:
 balance + share of items in the store (less pending charges) = estimated total, and
 that marking an item down lowers it and shows the old price crossed out.
+
+`22-photo-order.mjs` checks reordering an item's photos on the edit page (arrows,
+★ make main, drag) and that the saved order sticks.

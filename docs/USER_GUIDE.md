@@ -782,7 +782,9 @@ Owners and managers edit everything here; changes go live when you click
   shown), and edit the **What we take / What we don't take** lists.
 - **Gallery:** upload a **photo, flyer or short video** (photos up to 25 MB, videos
   up to 100 MB) with a title, description and date; it appears on the Gallery page
-  right away, newest first. Picked the wrong file before adding? The **✕** on the
+  right away, newest first. Photos and flyers show **whole, at their own shape** (a
+  tall flyer isn't cut off) on the Gallery page and the home page preview; tapping
+  one still opens it full screen. Picked the wrong file before adding? The **✕** on the
   picture (or **Remove**) clears it, and **Choose a different file** swaps it.
   Once added, each photo under **On the gallery** has **Hide** (takes it off the
   website without deleting it — **Show** brings it back) and a red **trash can**

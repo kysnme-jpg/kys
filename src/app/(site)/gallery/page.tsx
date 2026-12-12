@@ -31,14 +31,15 @@ export default async function GalleryPage() {
         {posts.length === 0 ? (
           <p className="cc-box cc-lead" style={{ margin: 0, textAlign: "center" }}>Photos and videos from our events are coming soon.</p>
         ) : (
-          <div className="cc-boxes" style={{ gap: 28 }}>
+          <div className="cc-boxes" style={{ gap: 28, alignItems: "start" }}>
             {posts.map((g) => (
               <figure key={g.id} className="cc-box" style={{ margin: 0, padding: 0 }}>
-                <div style={{ aspectRatio: g.mediaType === "VIDEO" ? "4 / 5" : "1", background: "var(--cc-blush)", position: "relative", overflow: "hidden" }}>
+                {/* Photos and flyers show whole, at their own shape; videos keep a 4:5 frame. */}
+                <div style={{ ...(g.mediaType === "VIDEO" ? { aspectRatio: "4 / 5" } : {}), background: "var(--cc-blush)", position: "relative", overflow: "hidden" }}>
                   {g.mediaType === "VIDEO" ? (
                     <video src={g.mediaUrl} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }} aria-label={g.title} />
                   ) : (
-                    <ZoomableImage src={g.mediaUrl} alt={g.title} />
+                    <ZoomableImage src={g.mediaUrl} alt={g.title} whole />
                   )}
                 </div>
                 <figcaption style={{ padding: "18px 20px 22px" }}>

@@ -250,12 +250,13 @@ export function ItemPhotos({ photos, title }: { photos: string[]; title: string 
 }
 
 /** A gallery photo that opens full screen when tapped. */
-export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+/** A photo that opens full screen when tapped. `whole` shows the entire picture at its own shape (no cropping). */
+export function ZoomableImage({ src, alt, whole = false }: { src: string; alt: string; whole?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="cc-zoom" onClick={() => setOpen(true)} aria-label={`Enlarge: ${alt}`}>
-        <img src={src} alt={alt} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={src} alt={alt} loading="lazy" style={whole ? { width: "100%", height: "auto", display: "block" } : { width: "100%", height: "100%", objectFit: "cover" }} />
         <span className="cc-zoom-hint" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" /></svg>
         </span>

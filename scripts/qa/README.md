@@ -104,3 +104,7 @@ that marking an item down lowers it and shows the old price crossed out.
 
 `22-photo-order.mjs` checks reordering an item's photos on the edit page (arrows,
 ★ make main, drag) and that the saved order sticks.
+
+`23-gallery-whole.mjs` checks that gallery photos and flyers show whole (their own
+shape, not cropped) on the Gallery page — computer and phone — and in the home
+page preview.

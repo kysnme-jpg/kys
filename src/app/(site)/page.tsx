@@ -205,14 +205,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </div>
               <Link href="/gallery" className="cc-link-caps">See the gallery</Link>
             </div>
-            <div className="cc-boxes">
+            <div className="cc-boxes" style={{ alignItems: "start" }}>
               {gallery.map((g) => (
                 <Link key={g.id} href="/gallery" className="cc-box" style={{ padding: 0, textDecoration: "none", color: "inherit" }}>
-                  <div style={{ aspectRatio: "1", position: "relative", overflow: "hidden", background: "var(--cc-blush)" }}>
+                  <div style={{ ...(g.mediaType === "VIDEO" ? { aspectRatio: "1" } : {}), position: "relative", overflow: "hidden", background: "var(--cc-blush)" }}>
                     {g.mediaType === "VIDEO" ? (
                       <video src={`${g.mediaUrl}#t=0.5`} muted playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     ) : (
-                      <img src={g.mediaUrl} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <img src={g.mediaUrl} alt="" loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
                     )}
                   </div>
                   <div style={{ padding: "16px 20px 20px" }}>

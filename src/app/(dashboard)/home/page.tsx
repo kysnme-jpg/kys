@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ShoppingCart, Package, Users, UserCircle, DollarSign, TrendingUp,
-  MessageCircle, MessagesSquare, Megaphone, Mail, Tag, Shield, Bell,
+  MessageCircle, MessagesSquare, Megaphone, Mail, Tag, Shield, Bell, Sparkles
 } from "lucide-react";
 
 interface Me {
@@ -35,6 +35,7 @@ export default function HomePage() {
     { href: "/customers", label: "Customers", icon: UserCircle, show: true },
     { href: "/payouts", label: "Payouts", icon: DollarSign, show: true },
     { href: "/insights", label: "Insights", icon: TrendingUp, show: true },
+    { href: "/assistant", label: "Store Assistant", icon: Sparkles, show: me?.role === "owner" || me?.role === "manager" },
     { href: "/messages", label: "Messages", icon: MessageCircle, show: can("external_comms"), badge: me?.unreadExternal },
     { href: "/team", label: "Team chat", icon: MessagesSquare, show: can("internal_comms"), badge: me?.unreadInternal },
     { href: "/announcements", label: "Announcements", icon: Megaphone, show: true },

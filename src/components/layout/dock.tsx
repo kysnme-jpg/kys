@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   Package, Users, ShoppingCart, DollarSign, TrendingUp, MoreHorizontal,
-  Globe, Upload, Settings, LogOut, Sun, Moon, X, Megaphone, MessageCircle, MessagesSquare, Mail, Tag, Bell, Home, Shield,
+  Globe, Upload, Settings, LogOut, Sun, Moon, X, Megaphone, MessageCircle, MessagesSquare, Mail, Tag, Bell, Home, Shield, Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -140,6 +140,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} className="rounded-full p-2 hover:bg-chip" aria-label="Close"><X className="h-5 w-5 text-[var(--muted)]" /></button>
         </div>
         <Row icon={Home} label="Home" href="/home" />
+        {canSettings && <Row icon={Sparkles} label="Store Assistant" href="/assistant" />}
         {canComms && <Row icon={MessageCircle} label="Messages" href="/messages" badge={unread} />}
         {canInternal && <Row icon={MessagesSquare} label="Team chat" href="/team" badge={unreadTeam} />}
         <Row icon={Megaphone} label="Announcements" href="/announcements" dot={feedNew} />

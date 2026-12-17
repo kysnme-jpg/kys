@@ -1123,6 +1123,29 @@ forms. Numbers that aren't regular 10-digit US numbers (international numbers, o
 ones with an extension like "ext 4") are kept exactly as typed. The kiosk still
 recognises returning customers whichever way they type their number.
 
+## Store Assistant (owners & managers)
+**More → Store Assistant** (also on the Home screen) is an AI helper you can ask about
+the store in plain English. It looks up the answer in your own data and **only reads
+and suggests — it never changes anything** (prices, payouts, items or messages). When
+something needs doing, it tells you where in the platform to do it.
+
+Things you can ask:
+- *How is the store doing this month?* — sales today and this month, items in the
+  store and online, what's owed to consignors, new website requests, upcoming drop-offs.
+- *Who do we owe money to?* / *How is Mignon Joyner doing?* — balances, items in the
+  store and sold, total earned, last payout and the estimated payout.
+- *What sold this week, by consignor?* — sales between dates, by day, consignor (with
+  what each earned, after discounts), brand or payment method.
+- *Which items have been in the store over 60 days?* / *What's marked down?* /
+  *Do we have any Tesoro Moda in XL?* — inventory search.
+- *Any new website requests?* / *Who has drop-off appointments Saturday?*
+
+Tap a suggested question or type your own and press Enter. Ask follow-ups in the same
+chat; **New chat** starts over. The chat stays while the tab is open. Answers take a
+few seconds. It can be wrong now and then — double-check anything important (like a
+payout amount) on the consignor's page before acting. Associates and inventory clerks
+don't see it, because it shows money and consignor details.
+
 ## Photo storage (owner only)
 **Settings → Photo storage** shows how much of the photo storage is used (a red
 bar means it's getting full) and how many photos and videos you have. New photos are

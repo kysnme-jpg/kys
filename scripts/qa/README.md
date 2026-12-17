@@ -112,3 +112,9 @@ page preview.
 `24-tag-title.mjs` prints a KYS tag for an item whose consignor has a long name and
 checks (Avery pre-punched and single-tag layouts) that the title shows, the SKU
 isn't cut off, and the consignor name stays within two lines.
+
+`25-assistant.mjs` checks the Store Assistant against a stand-in Claude API it runs on
+port 3098 — start the app with `ANTHROPIC_API_KEY=qa ANTHROPIC_BASE_URL=http://127.0.0.1:3098`.
+It checks owners/managers only, the request (model, the 7 read-only tools, refusal
+fallback), that each tool returns the store's real data (balances, payout estimate,
+inventory, sales by consignor after discounts), and the chat page.

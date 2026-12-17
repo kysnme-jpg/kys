@@ -84,7 +84,7 @@ Set these on the **app service → Variables** tab. Required unless noted.
 | `NEXTAUTH_URL` | The app's public URL, e.g. `https://your-store.up.railway.app`. |
 | `NEXTAUTH_SECRET` | Random secret for staff auth. Generate: `openssl rand -base64 32` (or `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). |
 | `PORTAL_JWT_SECRET` | Random secret for consignor/dealer portal tokens. |
-| `ANTHROPIC_API_KEY` | _Optional._ Enables AI item entry. From console.anthropic.com. |
+| `ANTHROPIC_API_KEY` | _Optional._ Enables AI item entry, website section sorting and the **Store Assistant**. From console.anthropic.com. |
 | `CLOVER_API_KEY` / `CLOVER_MERCHANT_ID` | _Optional._ Enables Clover card orders. |
 | `CLOVER_API_BASE` | _Optional._ `https://sandbox.dev.clover.com` for sandbox testing; omit for production. |
 | `RESEND_API_KEY` / `EMAIL_FROM` | _Optional._ Enables outbound email (contracts, payouts, appointments, layaway, borrowed). |
@@ -431,6 +431,20 @@ MX (mail) records alone** so email keeps working.
    so sign-in and the links in emails use the new address. The old
    `…up.railway.app` address keeps working.
 6. Update the **Website** button on the Google Business Profile to the new address.
+
+### Store Assistant (AI agent)
+`/assistant` (owners and managers) is a chat agent built on the Claude API: `POST
+/api/assistant` runs Claude (`claude-opus-5-5`, effort medium, server-side refusal
+fallback) through the Anthropic SDK's tool runner with seven **read-only** tools in
+`src/lib/assistant/tools.ts` — store overview, find items, consignor lookup, list
+consignors, sales report, website requests and drop-off appointments. Every tool is
+scoped to the signed-in user's store; none writes to the database; messaging tables
+are never read. The conversation is kept in the browser tab and sent with each
+question (last 20 turns); nothing is stored on the server. Needs `ANTHROPIC_API_KEY`
+(the same key as AI item entry); without it the page says it isn't set up. Limited to
+60 questions per user per hour. Each question costs a few cents of Claude usage
+(more for questions that need several lookups) — see usage in the Anthropic Console.
+QA: `scripts/qa/25-assistant.mjs` uses a stand-in API (no real calls).
 
 ### Search engines & link previews
 The public site sets Open Graph / Twitter tags (`metadataBase` from `NEXTAUTH_URL`,

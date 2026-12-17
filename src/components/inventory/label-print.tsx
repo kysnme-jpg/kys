@@ -78,26 +78,30 @@ export function printLabel(item: LabelData) {
 const KYS_TAG_CSS = `
   .kys-tag { width: 2in; height: 2in; padding: 0.1in; display: flex; flex-direction: column;
     font-family: Georgia, 'Times New Roman', serif; overflow: hidden; }
+  /* Logo, title, barcode and SKU never shrink; only the middle (size, price,
+     consignor) gives way, so a long consignor name can't push the title off. */
   .kt-logo { text-align: center; flex: 0 0 auto; }
   .kt-logo img { height: 0.6in; max-width: 1.65in; object-fit: contain; }
-  .kt-desc { text-align: center; font-size: 7pt; font-style: italic; color: #333; line-height: 1.15;
+  .kt-desc { flex: 0 0 auto; text-align: center; font-size: 7pt; font-style: italic; color: #333; line-height: 1.15;
     margin-top: 1pt; max-height: 0.3in; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
     -webkit-box-orient: vertical; }
-  .kt-fields { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 0.06in; font-size: 9pt; padding: 0 2pt; }
+  .kt-fields { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0.06in; font-size: 9pt; padding: 0 2pt; }
   .kt-sz { text-align: right; }
   .kt-pc { display: flex; justify-content: space-between; align-items: baseline; gap: 4pt; }
   .kt-price { font-weight: bold; font-size: 12pt; white-space: nowrap; }
-  .kt-cons { font-size: 8pt; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+  /* At most two lines for the consignor (long names / web addresses end in "…"). */
+  .kt-cons { font-size: 7pt; line-height: 1.15; text-align: right; overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
   .kt-v { border-bottom: 1px solid #000; padding: 0 3pt; min-width: 0.55in; display: inline-block; text-align: center; }
   .kt-priceline { min-width: 0.7in; }
-  .kt-barcode { text-align: center; flex: 0 0 auto; }
+  .kt-barcode { text-align: center; flex: 0 0 auto; line-height: 0; }
   .kt-barcode svg { width: 92%; height: 0.34in; }
-  .kt-code { text-align: center; font-family: monospace; font-size: 6pt; letter-spacing: 1px; }
+  .kt-code { flex: 0 0 auto; text-align: center; font-family: monospace; font-size: 6pt; line-height: 1.2; letter-spacing: 1px; }
   /* Pre-punched tags: keep the top clear for the string hole. */
   /* Avery 95316: hole centre ≈ 0.3" down, ≈ 0.25" across — content starts below it. */
   .kys-tag.hole { padding-top: 0.47in; padding-bottom: 0.08in; }
   .kys-tag.hole .kt-logo img { height: 0.36in; }
-  .kys-tag.hole .kt-desc { -webkit-line-clamp: 1; max-height: 0.16in; }
+  .kys-tag.hole .kt-desc { font-size: 6.5pt; max-height: 0.21in; }
   .kys-tag.hole .kt-fields { gap: 0.03in; }
   .kys-tag.hole .kt-barcode svg { height: 0.28in; }
 `;

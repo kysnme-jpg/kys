@@ -269,7 +269,9 @@ Two print formats, both with a **scannable Code128 barcode** (the item's barcode
 or its SKU):
 - **KYS Tag** — a branded **2" × 2"** hang tag with the **Classic Consigns by KYS
   logo**, a **short description** (the item's title), the **Size**, **Price**,
-  **Consignor**, the SKU barcode, and SKU text.
+  **Consignor**, the SKU barcode, and SKU text. The title always prints (up to two
+  short lines); a long consignor name is kept to two lines and ends in "…" if
+  needed, so it can't push the title or the SKU off the tag.
   Designed to print on your **own printer**. Print it from the **Add-Item**
   screen, an item's **Edit** window ("KYS Tag"), Quick Intake, the inventory bulk
   bar (**Print KYS tags**), or a consignor's page (**Print all tags** / **Print N

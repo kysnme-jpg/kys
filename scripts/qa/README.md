@@ -108,3 +108,7 @@ that marking an item down lowers it and shows the old price crossed out.
 `23-gallery-whole.mjs` checks that gallery photos and flyers show whole (their own
 shape, not cropped) on the Gallery page — computer and phone — and in the home
 page preview.
+
+`24-tag-title.mjs` prints a KYS tag for an item whose consignor has a long name and
+checks (Avery pre-punched and single-tag layouts) that the title shows, the SKU
+isn't cut off, and the consignor name stays within two lines.

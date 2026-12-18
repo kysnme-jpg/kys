@@ -82,7 +82,10 @@ export default function EmailComposerPage() {
       setNotice({
         kind: missed ? "err" : "ok",
         text: `Sent to ${d.sent} ${d.sent === 1 ? "person" : "people"}.` + (missed
-          ? ` ${missed} didn't get it: ${(d.reasons || []).map((r: { reason: string; count: number }) => `${r.count} — ${r.reason}`).join("; ")}. See Recent blasts → Details to fix and send again.`
+          ? ` ${missed} didn't get it: ${(d.reasons || []).map((r: { reason: string; count: number }) => `${r.count} — ${r.reason}`).join("; ")}. ` +
+            ((d.reasons || []).some((r: { reason: string }) => /sending limit/.test(r.reason))
+              ? "To reach the rest, upgrade the email plan at resend.com (or wait for the limit to reset), then use Recent blasts → Details → Send again — nobody gets it twice."
+              : "See Recent blasts → Details to fix and send again.")
           : ""),
       });
       setSubject(""); setMessage(""); setFlyer(null); setExclude(null); loadLog();

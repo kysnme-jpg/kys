@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { smsConfigured } from "@/lib/sms";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
     where: { storeId, ...(status === "NEW" || status === "DONE" ? { status } : {}) },
     orderBy: { createdAt: "desc" },
     take: 200,
+    include: { replies: { orderBy: { createdAt: "asc" } } },
   });
-  return NextResponse.json({ requests });
+  return NextResponse.json({ requests, smsReady: smsConfigured() });
 }

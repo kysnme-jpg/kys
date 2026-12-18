@@ -1,0 +1,55 @@
+// Website → Requests: reply to a request by email (and text) from the platform.
+import { Session, check, section, summary, short, BASE } from "./lib.mjs";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const state = JSON.parse(fs.readFileSync(new URL("./state.json", import.meta.url)));
+const o = new Session("o"); o.jar = new Map(state.ownerJar);
+const log = () => fs.readFileSync(process.env.APP_LOG || "/dev/null", "utf8");
+let r;
+
+section("A booking request comes in");
+r = await new Session("web").post("/api/site/request", { kind: "SERVICE", service: "Personal shopping & styling", firstName: "Reply", lastName: "Tester", email: "reply.tester@example.com", phone: "4435550101", notifyText: true, note: "Looking for a gala gown." });
+check("request saved", r.status === 200 || r.status === 201, short(r));
+const find = async () => (await o.get("/api/site/requests")).json.requests.find((x) => x.email === "reply.tester@example.com");
+let req = await find();
+check("it's waiting to be answered, no replies yet", req?.status === "NEW" && req.replies.length === 0);
+
+section("Reply from the platform");
+r = await new Session("anon").post(`/api/site/requests/${req.id}/reply`, { message: "hi" });
+check("not signed in → refused", r.status === 401 || r.status === 307 || r.status === 302, String(r.status));
+r = await o.post(`/api/site/requests/${req.id}/reply`, { message: "   " });
+check("an empty reply is refused", r.status === 400);
+const before = log().length;
+r = await o.post(`/api/site/requests/${req.id}/reply`, { message: "Hi Reply,\n\nYou're confirmed for Saturday at 2.\n\nThank you!", email: true, text: false, markHandled: true });
+check("reply sends", r.status === 200 && r.json.sent === true, short(r));
+const sentLog = log().slice(before);
+if (process.env.APP_LOG) check("…as an email to the customer", /to=reply\.tester@example\.com subject=Re: your booking request/.test(sentLog), sentLog.slice(-300));
+req = await find();
+check("the reply is saved on the request and it's marked handled", req.replies.length === 1 && req.replies[0].byEmail && req.replies[0].emailOk === true && req.status === "DONE", JSON.stringify(req.replies));
+r = await o.post(`/api/site/requests/${req.id}/reply`, { message: "One more thing — bring heels!", email: true, text: true, markHandled: false });
+check("a second reply by email and text", r.status === 200, short(r));
+req = await find();
+check("both replies kept, in order", req.replies.length === 2 && req.replies[1].byText === true && /heels/.test(req.replies[1].body));
+
+section("On the Requests tab");
+r = await new Session("web").post("/api/site/request", { kind: "SERVICE", service: "Sip & Shop party", firstName: "Holly", email: "holly@example.com" });
+check("second request saved", r.status === 200 || r.status === 201, short(r));
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1300, height: 1100 } });
+await ctx.addCookies([...o.jar.entries()].map(([name, value]) => ({ name, value, domain: new URL(BASE).hostname, path: "/" })));
+const p = await ctx.newPage();
+await p.goto(`${BASE}/website?tab=requests`, { waitUntil: "networkidle" });
+await p.getByRole("tab", { name: /Requests/ }).click();
+const row = p.locator("div.py-4").filter({ hasText: "Holly" });
+await row.getByRole("button", { name: "Reply" }).click();
+await row.getByRole("button", { name: "Confirm" }).click();
+check("starter wording fills in the service", /confirmed for your Sip & Shop party/.test(await row.getByLabel(/Your reply to Holly/).inputValue()));
+await row.getByRole("button", { name: "Send reply" }).click();
+await p.getByRole("button", { name: "Handled", exact: true }).click();
+const handled = p.locator("div.py-4").filter({ hasText: "Holly" });
+await handled.getByText(/You replied/).waitFor({ timeout: 10000 });
+check("after sending: moved to Handled with the reply shown", await handled.getByText(/confirmed for your Sip & Shop party/).isVisible());
+await p.screenshot({ path: `${process.env.SHOT_DIR || "/tmp"}/request-reply.png`, fullPage: true });
+await browser.close();
+summary();

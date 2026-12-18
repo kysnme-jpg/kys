@@ -125,3 +125,8 @@ don't block anyone else, per-person results and reasons, fixing a typo and re-se
 only to those who missed it (nobody twice), and checking an older blast with the email
 service then sending to the rest. Run the app with `EMAIL_DRY_RUN=1
 QA_LEGACY_RECEIVED=old1@ok.test,old2@ok.test` (dry-run treats `@fail.test` as rejected).
+
+`27-request-reply.mjs` checks replying to website requests from Website → Requests:
+sign-in required, empty replies refused, the reply email goes to the customer, replies
+are saved in order (email and text), Mark handled after sending, and the Reply box with
+starter wording on the page.

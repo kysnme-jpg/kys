@@ -7,12 +7,13 @@ import { ExternalLink, ImagePlus, Trash2, Plus, CheckCircle2, Film, FileText, Mu
 import type { SiteContent, Sponsor, Stylist, Testimonial } from "@/lib/site-content";
 import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, CONSIGN_TERM_SUGGESTIONS, socialPlatform } from "@/lib/site-content";
 import { VisitorsTab } from "@/components/website/visitors-tab";
+import { RequestReply, type RequestReplyData } from "@/components/website/request-reply";
 
 type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests" | "visitors";
 const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"], ["visitors", "Visitors"]];
 
 interface GalleryPost { id: string; title: string; description: string | null; mediaUrl: string; mediaType: string; eventDate: string | null; status: string; createdAt: string }
-interface SiteRequest { id: string; kind: string; service: string | null; stylist?: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string }
+interface SiteRequest { id: string; kind: string; service: string | null; stylist?: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string; replies?: RequestReplyData[] }
 
 async function upload(file: File, kind: "image" | "video" | "pdf" | "audio"): Promise<string> {
   const fd = new FormData();
@@ -640,7 +641,11 @@ function GalleryTab() {
 function RequestsTab({ onCount }: { onCount: (n: number) => void }) {
   const [list, setList] = useState<SiteRequest[] | null>(null);
   const [show, setShow] = useState<"NEW" | "DONE">("NEW");
-  const load = () => fetch("/api/site/requests").then((r) => r.json()).then((d) => { setList(d.requests || []); onCount((d.requests || []).filter((r: SiteRequest) => r.status === "NEW").length); });
+  const [smsReady, setSmsReady] = useState(false);
+  const [storeName, setStoreName] = useState("Classic Consigns by KYS");
+  const load = () => fetch("/api/site/requests").then((r) => r.json()).then((d) => { setList(d.requests || []); setSmsReady(!!d.smsReady); onCount((d.requests || []).filter((r: SiteRequest) => r.status === "NEW").length); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fetch("/api/store").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.name) setStoreName(d.name); }).catch(() => {}); }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
   const mark = async (id: string, status: "NEW" | "DONE") => { await fetch(`/api/site/requests/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }); load(); };
@@ -656,7 +661,7 @@ function RequestsTab({ onCount }: { onCount: (n: number) => void }) {
           ))}
         </div>
       </div>
-      <p className={`${hint} mt-1 mb-4`}>Bookings from the Services page and “hold this item” requests from item pages. Each one is also emailed to you.</p>
+      <p className={`${hint} mt-1 mb-4`}>Bookings from the Services page and “hold this item” requests from item pages. Each one is also emailed to you. Press <b>Reply</b> to answer by email (or text) right from here.</p>
       {!list ? <p className={hint}>Loading…</p> : rows.length === 0 ? <p className={hint}>{show === "NEW" ? "No new requests." : "Nothing handled yet."}</p> : (
         <div className="flex flex-col divide-y divide-[var(--line-soft)]">
           {rows.map((r) => (
@@ -672,6 +677,7 @@ function RequestsTab({ onCount }: { onCount: (n: number) => void }) {
                 </p>
                 <p className="text-[13px] text-[var(--muted)]">Wants updates by {[r.notifyEmail && "email", r.notifyText && "text"].filter(Boolean).join(" & ") || "—"} · sent {new Date(r.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
                 {r.note && <p className="text-[15px] text-ink mt-1 whitespace-pre-line bg-chip rounded-xl px-3 py-2">{r.note}</p>}
+                <RequestReply r={r} replies={r.replies || []} smsReady={smsReady} storeName={storeName} onSent={load} />
               </div>
               {r.status === "NEW" ? (
                 <Button size="sm" onClick={() => mark(r.id, "DONE")}><CheckCircle2 className="h-4 w-4 mr-1" /> Mark handled</Button>

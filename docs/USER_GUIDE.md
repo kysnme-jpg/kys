@@ -859,6 +859,17 @@ Good to know:
 - On the Website page → **Requests**, call or email them back, then click
   **Mark handled**. **Handled** shows past ones (**Reopen** puts one back).
 
+- **Reply from here:** each request has a **Reply** button. Write your answer (or tap
+  a starter — *Confirm* / *Suggest another time* for bookings, *It's on hold* /
+  *It's sold* for holds — then edit it) and press **Send reply**. It goes by **email**
+  (and by **text** too if texts are set up and they asked for texts). The email
+  includes a summary of what they asked for, and if they reply, it comes to the
+  store's email address from **Settings → Store Information**. **Mark handled after
+  sending** is ticked for new requests. Every reply is kept under the request
+  ("You replied … by email"), so everyone on the team can see what was said.
+- **Sales pitches and spam** (someone selling a service through the booking form):
+  no need to reply — just **Mark handled**.
+
 ### Email sign-ups
 Visitors join your list from the home page or the pop-up (shown once a month to
 new visitors, with a *No thanks* option). Each person becomes a customer tagged

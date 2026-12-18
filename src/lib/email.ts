@@ -177,14 +177,14 @@ export async function sendBroadcastTest(opts: {
 export type SendResult = { ok: boolean; error?: string };
 
 /** Send one email and report what happened (Resend returns most failures in `error`). */
-async function deliver(to: string, subject: string, html: string): Promise<SendResult> {
+async function deliver(to: string, subject: string, html: string, replyTo?: string | null): Promise<SendResult> {
   // QA only: EMAIL_DRY_RUN=1 records the send as successful without emailing
   // anyone, so the regression suite can exercise reminder logic safely.
   if (process.env.EMAIL_DRY_RUN === "1") { console.log(`[email dry-run] to=${to} subject=${subject}`); return { ok: true }; }
   const r = getResend();
   if (!r) return { ok: false, error: "RESEND_API_KEY is not set on the server." };
   try {
-    const { error } = await r.emails.send({ from: FROM, to, subject, html });
+    const { error } = await r.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
     if (error) return { ok: false, error: (error as any).message || JSON.stringify(error) };
     return { ok: true };
   } catch (err: any) {
@@ -943,4 +943,20 @@ export async function sendSiteRequestConfirmationEmail(to: string, r: SiteReques
     ${requestRows(r)}
     <p style="color:#374151;font-size:14px;line-height:1.6">${[r.storeAddress, r.storePhone].filter(Boolean).map((v) => escHtml(v as string)).join(" · ")}</p>`;
   return deliver(to, r.kind === "HOLD" ? `We received your hold request — ${r.storeName}` : `We received your booking request — ${r.storeName}`, baseHtml("Request received", body, r.storeName));
+}
+
+/**
+ * Reply to a website request from Website → Requests. The staff message comes
+ * first, then a summary of what they asked for. Their reply goes to the store's
+ * own email (Settings → Store Information), not the no-reply sender.
+ */
+export async function sendSiteRequestReplyEmail(to: string, r: SiteRequestEmail & { message: string; replyTo?: string | null; storePhone?: string | null; storeAddress?: string | null }): Promise<SendResult> {
+  const paras = r.message.trim().split(/\n{2,}/).map((p) => `<p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 14px">${escHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const body = `
+    ${paras}
+    <p style="color:#6b7280;font-size:13px;margin:22px 0 0">Your request:</p>
+    ${requestRows(r)}
+    <p style="color:#374151;font-size:14px;line-height:1.6">${[r.storeAddress, r.storePhone].filter(Boolean).map((v) => escHtml(v as string)).join(" · ")}${r.replyTo ? `<br>Reply to this email to write back.` : ""}</p>`;
+  const what = r.kind === "HOLD" ? "your hold request" : "your booking request";
+  return deliver(to, `Re: ${what} — ${r.storeName}`, baseHtml(r.kind === "HOLD" ? "About your hold request" : "About your booking", body, r.storeName), r.replyTo);
 }

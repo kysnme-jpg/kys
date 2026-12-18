@@ -977,7 +977,27 @@ model SiteRequest {
   status      String    @default("NEW") // NEW | DONE
   createdAt   DateTime  @default(now())
 
+  replies SiteRequestReply[]
+
   @@index([storeId, status, createdAt])
+}
+
+// A reply sent to a website request from the Website → Requests tab (by email
+// and/or text), kept so staff can see what was said.
+model SiteRequestReply {
+  id        String      @id @default(cuid())
+  requestId String
+  request   SiteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  body      String      @db.Text
+  byEmail   Boolean     @default(false)
+  byText    Boolean     @default(false)
+  emailOk   Boolean?
+  textOk    Boolean?
+  error     String?
+  sentBy    String      @default("")
+  createdAt DateTime    @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 // One page view on the public website, for Website → Visitors. Anonymous: no

@@ -130,3 +130,8 @@ QA_LEGACY_RECEIVED=old1@ok.test,old2@ok.test` (dry-run treats `@fail.test` as re
 sign-in required, empty replies refused, the reply email goes to the customer, replies
 are saved in order (email and text), Mark handled after sending, and the Reply box with
 starter wording on the page.
+
+`28-inventory-report.mjs` checks Inventory → Print report: small photo copies
+(`?w=160`), the columns (photo, item/SKU, brand, style type, size, consignor, price,
+added), that it follows the search, grouping by style type with counts and value, the
+no-photo option, and printing only ticked items.

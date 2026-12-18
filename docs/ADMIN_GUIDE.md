@@ -112,6 +112,9 @@ from 3–6 MB to 0.3–0.8 MB. Opaque PNGs are saved as JPEG; PNGs with transpar
 (logos) stay PNG; GIFs and small photos are kept as uploaded. Photo uploads are
 limited to 25 MB each.
 
+`/api/photos/...?w=160` (or `w=400`) serves a small JPEG copy, made once and kept in
+`<uploads>/.thumbs/` (used by the inventory Print report).
+
 **Settings → Photo storage** (owner only) shows how full the volume is and offers
 **Shrink older photos**, which shrinks photos saved before this existed *in place*
 (same file name, so every link keeps working; files already tried are listed in

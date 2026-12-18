@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createReadStream } from "fs";
-import { stat } from "fs/promises";
+import { stat, readFile, writeFile, mkdir } from "fs/promises";
+import path from "path";
 import { Readable } from "stream";
-import { resolveWithinUploads, contentTypeFor } from "@/lib/storage";
+import sharp from "sharp";
+import { resolveWithinUploads, contentTypeFor, UPLOAD_ROOT } from "@/lib/storage";
+
+// ?w=160 or ?w=400 → a small copy of a photo (for printed reports and lists),
+// made once and kept in <uploads>/.thumbs so it's instant next time.
+const THUMB_WIDTHS = new Set([160, 400]);
+async function thumbnail(file: string, rel: string, width: number): Promise<Buffer | null> {
+  const out = path.join(UPLOAD_ROOT, ".thumbs", String(width), rel.replace(/\.[^.]+$/, "") + ".jpg");
+  try { return await readFile(out); } catch { /* not made yet */ }
+  try {
+    const buf = await sharp(file, { failOn: "none" }).rotate().resize({ width, height: width, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+    await mkdir(path.dirname(out), { recursive: true });
+    await writeFile(out, buf).catch(() => {});
+    return buf;
+  } catch { return null; }
+}
 
 export const runtime = "nodejs";
 
@@ -14,6 +30,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
   const resolved = resolveWithinUploads(segments || []);
   if (!resolved) return new NextResponse("Bad request", { status: 400 });
+
+  const w = Number(req.nextUrl.searchParams.get("w"));
+  if (THUMB_WIDTHS.has(w) && /\.(jpe?g|png|webp)$/i.test(resolved)) {
+    const thumb = await thumbnail(resolved, segments.join("/"), w);
+    if (thumb) {
+      return new NextResponse(new Uint8Array(thumb), {
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
+      });
+    }
+  }
 
   let size: number;
   try {

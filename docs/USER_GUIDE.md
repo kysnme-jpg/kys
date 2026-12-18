@@ -256,6 +256,17 @@ stay active. To change one piece's price or name, edit it like any item. Only
 an unsold item that has never been through a sale can be split; save any edits
 to the set before splitting, because the pieces copy its saved details.
 
+### Print report
+**Inventory → Print report** prints a list of the items you're looking at — the same
+filters, search and order as the screen (e.g. *Active · With photos · On website*), or
+just the ticked items if any are ticked. Each line has a **photo**, the item and SKU,
+**brand**, **style type** (its section, like *Women's Sweaters*), size, consignor,
+price and date added, with the item count and total at the top. Options:
+- **Include photos** (on by default — small copies, so long reports print quickly).
+- **Group by style type** — a summary table (items and value per style type), then the
+  items under each style type.
+It prints in landscape; choose "Save as PDF" in the print window to keep a copy.
+
 ### Bulk actions
 Select items with the checkboxes (or "select all"), then use the blue bar:
 - **Print labels** — prints a scannable label for every selected item.

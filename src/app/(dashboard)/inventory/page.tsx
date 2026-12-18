@@ -14,6 +14,7 @@ import {
 import { printLabel, printLabels, printKysTag, printKysTags } from "@/components/inventory/label-print";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { WebsiteAssignModal } from "@/components/inventory/website-assign";
+import { printInventoryReport } from "@/components/inventory/inventory-report";
 
 const STOCK_TABS = [
   { label: "Items", href: "/inventory" },
@@ -61,6 +62,11 @@ export default function InventoryPage() {
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Print report: photos on, not grouped, the items shown (or just the ticked ones).
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportPhotos, setReportPhotos] = useState(true);
+  const [reportGroup, setReportGroup] = useState(false);
+  const [reportWhich, setReportWhich] = useState<"shown" | "ticked">("shown");
   const [kysBlankPrice, setKysBlankPrice] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
   const [saving, setSaving] = useState(false);
@@ -187,6 +193,7 @@ export default function InventoryPage() {
               <button key={v} onClick={() => setView(v)} className={`p-1.5 rounded-md ${view === v ? "bg-indigo-600 text-white" : "text-gray-500 hover:bg-gray-100"}`} title={v}><Icon className="h-4 w-4" /></button>
             ))}
           </div>
+          <Button variant="outline" className="gap-2" onClick={() => { setReportWhich(selected.size ? "ticked" : "shown"); setReportOpen(true); }}><Printer className="h-4 w-4" /> Print report</Button>
           <Link href="/inventory/intake"><Button variant="outline" className="gap-2"><Camera className="h-4 w-4" /> Quick Intake</Button></Link>
           <Link href="/inventory/new"><Button className="gap-2"><Plus className="h-4 w-4" /> Add Item</Button></Link>
         </div>
@@ -365,6 +372,40 @@ export default function InventoryPage() {
         </Modal>
       )}
 
+      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title="Print report" className="max-w-md">
+        {(() => {
+          const ticked = rows.filter((i) => selected.has(i.id));
+          const items = reportWhich === "ticked" && ticked.length ? ticked : filtered;
+          const filters = [
+            status.charAt(0) + status.slice(1).toLowerCase(),
+            photosOnly ? "with photos" : null,
+            webFilter === "on" ? "on website" : webFilter === "off" ? "not on website" : null,
+            search.trim() ? `search “${search.trim()}”` : null,
+            reportWhich === "ticked" && ticked.length ? "ticked items" : null,
+          ].filter(Boolean).join(" · ");
+          return (
+            <div className="space-y-4 text-[15px]">
+              <p className="text-[var(--muted)]">Prints photo, item, brand, style type, size, consignor, price, SKU and date added — for the items you&apos;re looking at, in the same order.</p>
+              {ticked.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="which" checked={reportWhich === "ticked"} onChange={() => setReportWhich("ticked")} className="h-4 w-4" /> Only the {ticked.length} ticked item{ticked.length === 1 ? "" : "s"}</label>
+                  <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="which" checked={reportWhich === "shown"} onChange={() => setReportWhich("shown")} className="h-4 w-4" /> All {filtered.length} shown</label>
+                </div>
+              )}
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={reportPhotos} onChange={(e) => setReportPhotos(e.target.checked)} className="h-4 w-4" /> Include photos</label>
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={reportGroup} onChange={(e) => setReportGroup(e.target.checked)} className="h-4 w-4" /> Group by style type (with a count and value for each)</label>
+              <p className="text-[13px] text-[var(--muted)]">{items.length} item{items.length === 1 ? "" : "s"} · {filters}{items.length > 300 && reportPhotos ? " — a long report with photos can take a little while to get ready." : ""}</p>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setReportOpen(false)}>Cancel</Button>
+                <Button className="gap-2" disabled={!items.length} onClick={() => {
+                  printInventoryReport(items, { photos: reportPhotos, groupByStyle: reportGroup, heading: "Inventory report", filters });
+                  setReportOpen(false);
+                }}><Printer className="h-4 w-4" /> Print {items.length}</Button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
       <WebsiteAssignModal
         open={assignOpen}
         items={assignOpen ? rows.filter((i) => selected.has(i.id)) : []}

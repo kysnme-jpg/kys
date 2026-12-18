@@ -1,0 +1,82 @@
+// Inventory → Print report: photo, item, brand, style type, size, consignor,
+// price, SKU, added — for the items shown or ticked; optional group by style.
+import { Session, check, section, summary, short, BASE } from "./lib.mjs";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const req = createRequire(import.meta.url);
+const { chromium } = req("playwright");
+const sharp = req("sharp");
+const state = JSON.parse(fs.readFileSync(new URL("./state.json", import.meta.url)));
+const o = new Session("o"); o.jar = new Map(state.ownerJar);
+const dir = process.env.SHOT_DIR || "/tmp";
+
+section("Setup");
+const cats = (await o.get("/api/categories")).json.categories;
+const cat = (slug) => cats.find((c) => c.slug === slug)?.id;
+const f = `${dir}/qa-report-photo.png`;
+await sharp({ create: { width: 1200, height: 1600, channels: 3, background: "#7a5c3e" } }).png().toFile(f);
+const fd = new FormData(); fd.append("file", new Blob([fs.readFileSync(f)], { type: "image/png" }), "p.png");
+const photo = (await (await fetch(BASE + "/api/upload", { method: "POST", body: fd, headers: { cookie: o.cookieHeader() } })).json()).url;
+let r = await o.post("/api/consignors", { firstName: "Report", lastName: "Owner", splitPercent: 50 });
+const cid = r.json.id;
+const mk = (title, brand, slug, price, extra = {}) => o.post("/api/items", { title, brand, price, size: "M", consignorId: cid, type: "CONSIGNED", categoryId: cat(slug), ...extra });
+await mk("QARPT White V Neck Sweater", "Free People", "women-sweaters", 70, { photoUrls: [photo] });
+await mk("QARPT Denim Slide Sandal", "Marc Jacobs", "women-shoes-boots", 120, { photoUrls: [photo] });
+await mk("QARPT Cognac Belt", "The Limited", "women-accessories", 25);
+await mk("QARPT Taupe Cinch Belt", "Leather of the Sea", "women-accessories", 30);
+
+section("Small photo copies");
+const t = await fetch(`${BASE}${photo}?w=160`);
+const tb = Buffer.from(await t.arrayBuffer());
+const meta = await sharp(tb).metadata();
+check("?w=160 gives a small JPEG copy", t.status === 200 && t.headers.get("content-type") === "image/jpeg" && Math.max(meta.width, meta.height) === 160, JSON.stringify({ s: t.status, w: meta.width, h: meta.height }));
+check("…much smaller than the photo", tb.length < 20000, String(tb.length));
+
+section("Print report from Inventory");
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+await ctx.addCookies([...o.jar.entries()].map(([name, value]) => ({ name, value, domain: new URL(BASE).hostname, path: "/" })));
+const p = await ctx.newPage();
+await p.goto(`${BASE}/inventory`, { waitUntil: "networkidle" });
+const watch = () => p.evaluate(() => { window.__printed = null; const orig = document.body.appendChild.bind(document.body); document.body.appendChild = (n) => { const r = orig(n); if (n.tagName === "IFRAME") queueMicrotask(() => { try { window.__printed = n.contentDocument.documentElement.outerHTML; } catch {} }); return r; }; });
+const printed = async () => { await p.waitForFunction(() => !!window.__printed, null, { timeout: 15000 }); return p.evaluate(() => window.__printed); };
+await p.getByPlaceholder(/Search title, brand, SKU/).fill("QARPT");
+await p.waitForTimeout(300);
+await watch();
+await p.getByRole("button", { name: "Print report" }).click();
+check("options: photos on, grouping off", await p.getByLabel("Include photos").isChecked() && !(await p.getByLabel(/Group by style type/).isChecked()));
+await p.getByRole("button", { name: /^Print 4$/ }).click();
+let html = await printed();
+const q = await browser.newPage({ viewport: { width: 1056, height: 816 } });
+await q.setContent(html.replace("<head>", `<head><base href="${BASE}/">`), { waitUntil: "networkidle" });
+const heads = await q.locator("th").allTextContents();
+check("columns: photo, item/SKU, brand, style type, size, consignor, price, added", JSON.stringify(heads) === JSON.stringify(["Photo", "Item / SKU", "Brand", "Style type", "Size", "Consignor", "Price", "Added"]), JSON.stringify(heads));
+const text = await q.locator("body").innerText();
+check("brand and style type show", /Free People\s+Women's Sweaters/.test(text) && /Marc Jacobs\s+Women's Shoes & Boots/.test(text), text.slice(0, 400));
+check("only the searched items (4), with the total", /4 items · total \$245\.00/.test(text) && /search “QARPT”/.test(text));
+const imgs = await q.locator("td.ph img").evaluateAll((els) => els.map((e) => ({ src: e.getAttribute("src"), w: e.naturalWidth })));
+check("photos print as small copies, and load", imgs.length === 2 && imgs.every((i) => /\?w=160$/.test(i.src) && i.w > 0), JSON.stringify(imgs));
+check("no-photo items say so", (await q.getByText("No photo").count()) === 2);
+await q.screenshot({ path: `${dir}/inventory-report.png`, fullPage: true });
+
+await watch();
+await p.getByRole("button", { name: "Print report" }).click();
+await p.getByLabel(/Group by style type/).check();
+await p.getByLabel("Include photos").uncheck();
+await p.getByRole("button", { name: /^Print 4$/ }).click();
+html = await printed();
+await q.setContent(html, { waitUntil: "load" });
+const h2 = await q.locator("h2").allTextContents();
+check("grouped by style type with counts and value", h2.some((h) => /Women's Accessories\s*2 items · \$55\.00/.test(h)) && h2.length === 3, JSON.stringify(h2));
+check("no photo column when photos are off", !(await q.locator("th").allTextContents()).includes("Photo"));
+await q.screenshot({ path: `${dir}/inventory-report-grouped.png`, fullPage: true });
+
+await p.locator("tbody tr").filter({ hasText: "QARPT Cognac Belt" }).locator("td").first().locator("button, input").first().click();
+await watch();
+await p.getByRole("button", { name: "Print report" }).click();
+check("with an item ticked, it offers 'Only the 1 ticked item'", await p.getByLabel(/Only the 1 ticked item/).isChecked());
+await p.getByRole("button", { name: /^Print 1$/ }).click();
+html = await printed();
+check("…and prints just that one", /Cognac Belt/.test(html) && !/Denim Slide/.test(html));
+await browser.close();
+summary();

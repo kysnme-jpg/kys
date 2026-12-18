@@ -986,8 +986,25 @@ manager only — same permission as Manage content.)
    goes out. Each person gets their **own** email (recipients never see each
    other's addresses).
 
-Past blasts show under **Recent blasts** (and in the email log). If email isn't
-sending, see the Admin Guide's Resend section.
+**Email check** (under the count) lists anyone in the audience whose address
+can't work — no @, a space, two addresses in one box, or a likely typo like
+*gmial.com* (with the suggested fix) — and how many have **no email** at all. Each
+has a **Fix** link to that customer or consignor. Bad addresses are skipped when
+sending, so they can't stop anyone else from getting it.
+
+**Recent blasts** shows the true numbers: how many **got it** and how many
+**didn't** (and why). **Details** lists who didn't get it with the reason. Fix the
+bad addresses, then press **Send again to the N who haven't got it** — it sends
+the same email (message and flyer) only to people in the audience who haven't
+received it yet, so nobody gets it twice.
+
+**Older blasts** (sent before Dec 18, 2026) didn't keep a list of who got them.
+Press **Check who got it** to ask the email service, then **Send it to the people
+who missed it…**: the composer fills in the subject and leaves out everyone who
+already got it (it says how many). Write the message and add the flyer again — the
+older blasts didn't save them — then send.
+
+If email isn't sending, see the Admin Guide's Resend section.
 
 ---
 

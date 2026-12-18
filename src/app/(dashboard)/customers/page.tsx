@@ -49,6 +49,13 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // ?q=… (e.g. from Email blast → Email check → Fix) pre-fills the search once
+  // the page is in the browser (the server can't see the address bar).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL after hydration
+    if (q) setSearch(q);
+  }, []);
   const [digits, setDigits] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [selectMode, setSelectMode] = useState(false);

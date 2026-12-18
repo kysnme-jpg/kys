@@ -118,3 +118,10 @@ port 3098 — start the app with `ANTHROPIC_API_KEY=qa ANTHROPIC_BASE_URL=http:/
 It checks owners/managers only, the request (model, the 7 read-only tools, refusal
 fallback), that each tool returns the store's real data (balances, payout estimate,
 inventory, sales by consignor after discounts), and the chat page.
+
+`26-email-blast-fix.mjs` checks Email blast with bad addresses: Email check (typos with
+suggestions, two addresses in a box, spaces, missing @, no email), that bad addresses
+don't block anyone else, per-person results and reasons, fixing a typo and re-sending
+only to those who missed it (nobody twice), and checking an older blast with the email
+service then sending to the rest. Run the app with `EMAIL_DRY_RUN=1
+QA_LEGACY_RECEIVED=old1@ok.test,old2@ok.test` (dry-run treats `@fail.test` as rejected).

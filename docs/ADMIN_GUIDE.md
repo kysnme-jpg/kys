@@ -524,6 +524,17 @@ permission error. This is separate from the app's own POS revenue numbers (which
 only reflect sales rung up inside the app).
 
 ### Resend (email)
+**Email blasts and Resend limits.** Blasts go out through Resend's batch API in groups
+of 100 with *permissive* validation (one bad address fails alone instead of the whole
+group), paced ~0.6 s apart, retrying rate-limit answers. Addresses that can't work are
+checked first (`src/lib/email-check.ts`) and skipped. Every blast is saved
+(`EmailBlast`, `EmailBlastRecipient`: SENT / FAILED / INVALID with the reason) so the
+page shows true numbers and can re-send to those who missed it. **Check your Resend
+plan's sending limits** (the free plan allows 100 emails a day and 3,000 a month): when
+a daily or monthly limit is hit the blast stops and says so. Upgrade the plan in Resend
+for blasts to all customers. For blasts sent before Dec 18, 2026, *Check who got it*
+reads Resend's sent-email list (`emails.list`, by subject and time).
+
 Set `RESEND_API_KEY` and `EMAIL_FROM` (verified domain recommended). Powers
 contract links, payout notifications, welcome emails, and **appointment
 confirmations** (sent when a consignor books at `/book` or staff add a booking

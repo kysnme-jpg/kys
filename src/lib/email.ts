@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { checkEmail } from "@/lib/email-check";
 
 let resend: Resend | null = null;
 
@@ -38,10 +39,25 @@ export function renderBroadcastHtml(subject: string, message: string, storeName:
   return baseHtml(subject || storeName, broadcastBody(message) + (flyer ? flyerHtml(flyer, subject) : ""), storeName);
 }
 
+export type BroadcastOutcome = { email: string; name: string; status: "SENT" | "FAILED" | "INVALID"; reason?: string };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const QUOTA_REASON: Record<string, string> = {
+  daily_quota_exceeded: "The email plan's daily sending limit was reached",
+  monthly_quota_exceeded: "The email plan's monthly sending limit was reached",
+};
+
 /**
  * Send one broadcast to many recipients. Each person is a SEPARATE email (their
- * own `to`), so recipients never see each other. Sent in batches via Resend.
- * Returns how many went out and how many failed.
+ * own `to`), so recipients never see each other. Returns what happened to EACH
+ * person, so nothing is lost silently:
+ * - Addresses that can't work (no @, spaces, typos like gmial.com) are skipped
+ *   as INVALID up front — the email service rejects a whole group of 100 if one
+ *   address in it is malformed, which used to stop everyone else in that group.
+ * - Groups go out with per-address checking ("permissive"), so a bad address the
+ *   service still rejects fails alone.
+ * - Groups are paced, and "slow down" (rate limit) answers are retried.
+ * - Hitting the plan's daily/monthly limit stops the send and says so.
  */
 export async function sendBroadcast(opts: {
   recipients: { email: string; name?: string }[];
@@ -49,28 +65,93 @@ export async function sendBroadcast(opts: {
   message: string;
   storeName: string;
   flyer?: BroadcastFlyer | null;
-}): Promise<{ sent: number; failed: number; skipped: boolean }> {
+}): Promise<{ sent: number; failed: number; invalid: number; skipped: boolean; outcomes: BroadcastOutcome[] }> {
   const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer);
   const subject = opts.subject || opts.storeName;
+  const outcomes: BroadcastOutcome[] = [];
+  const valid: { email: string; name: string }[] = [];
+  const seen = new Set<string>();
+  for (const rec of opts.recipients) {
+    const c = checkEmail(rec.email);
+    const key = c.email.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (c.ok) valid.push({ email: c.email, name: rec.name || "" });
+    else outcomes.push({ email: c.email, name: rec.name || "", status: "INVALID", reason: c.reason + (c.suggestion ? ` (did you mean ${c.suggestion}?)` : "") });
+  }
+  const tally = () => ({
+    sent: outcomes.filter((o) => o.status === "SENT").length,
+    failed: outcomes.filter((o) => o.status === "FAILED").length,
+    invalid: outcomes.filter((o) => o.status === "INVALID").length,
+  });
+
   if (process.env.EMAIL_DRY_RUN === "1") {
-    console.log(`[email dry-run] broadcast to=${opts.recipients.length} subject=${subject} flyer=${opts.flyer?.url ?? "none"}`);
-    return { sent: opts.recipients.length, failed: 0, skipped: false };
+    // QA: addresses ending in "@fail.test" are rejected by the pretend service.
+    for (const v of valid) outcomes.push({ ...v, status: v.email.endsWith("@fail.test") ? "FAILED" : "SENT", ...(v.email.endsWith("@fail.test") ? { reason: "Rejected by the email service (test)" } : {}) });
+    console.log(`[email dry-run] broadcast to=${valid.length} invalid=${opts.recipients.length - valid.length} subject=${subject} flyer=${opts.flyer?.url ?? "none"}`);
+    return { ...tally(), skipped: false, outcomes };
   }
   const r = getResend();
-  if (!r) return { sent: 0, failed: 0, skipped: true };
+  if (!r) return { sent: 0, failed: 0, invalid: 0, skipped: true, outcomes: [] };
 
-  let sent = 0, failed = 0;
   const CHUNK = 100;
-  for (let i = 0; i < opts.recipients.length; i += CHUNK) {
-    const chunk = opts.recipients.slice(i, i + CHUNK);
-    try {
-      const { error } = await r.batch.send(chunk.map((rec) => ({ from: FROM, to: rec.email, subject, html })));
-      if (error) failed += chunk.length; else sent += chunk.length;
-    } catch {
-      failed += chunk.length;
+  let stopReason: string | null = null;
+  for (let i = 0; i < valid.length; i += CHUNK) {
+    const chunk = valid.slice(i, i + CHUNK);
+    if (stopReason) { for (const v of chunk) outcomes.push({ ...v, status: "FAILED", reason: stopReason }); continue; }
+    let attempt = 0;
+    for (;;) {
+      try {
+        const res = await r.batch.send(chunk.map((v) => ({ from: FROM, to: v.email, subject, html })), { batchValidation: "permissive" });
+        if (res.error) {
+          if (res.error.name === "rate_limit_exceeded" && attempt < 4) { attempt++; await sleep(1500 * attempt); continue; }
+          const quota = QUOTA_REASON[res.error.name];
+          if (quota) stopReason = quota;
+          for (const v of chunk) outcomes.push({ ...v, status: "FAILED", reason: quota || res.error.message || "The email service didn't accept this group" });
+        } else {
+          const bad = new Map<number, string>(((res.data as { errors?: { index: number; message: string }[] }).errors || []).map((e) => [e.index, e.message]));
+          chunk.forEach((v, idx) => outcomes.push(bad.has(idx) ? { ...v, status: "FAILED", reason: bad.get(idx) } : { ...v, status: "SENT" }));
+        }
+      } catch (err: unknown) {
+        if (attempt < 2) { attempt++; await sleep(1500 * attempt); continue; }
+        for (const v of chunk) outcomes.push({ ...v, status: "FAILED", reason: err instanceof Error ? err.message : "Couldn't reach the email service" });
+      }
+      break;
     }
+    if (i + CHUNK < valid.length) await sleep(600); // stay under the service's requests-per-second limit
   }
-  return { sent, failed, skipped: false };
+  return { ...tally(), skipped: false, outcomes };
+}
+
+/**
+ * Who the email service says received emails with this subject, sent between
+ * `from` and `to` (for blasts sent before per-person records were kept).
+ * Returns null if the service can't be asked.
+ */
+export async function recipientsFromEmailService(subject: string, from: Date, to: Date): Promise<{ emails: string[]; scanned: number } | null> {
+  const r = getResend();
+  if (!r) return null;
+  const emails = new Set<string>();
+  let after: string | undefined;
+  let scanned = 0;
+  for (let page = 0; page < 300; page++) {
+    const res = await r.emails.list({ limit: 100, ...(after ? { after } : {}) });
+    if (res.error || !res.data) return emails.size || scanned ? { emails: [...emails], scanned } : null;
+    const rows = res.data.data;
+    let older = false;
+    for (const e of rows) {
+      scanned++;
+      const at = new Date(e.created_at);
+      if (at < from) { older = true; continue; }
+      if (at > to || e.subject !== subject) continue;
+      if (["bounced", "failed", "suppressed", "canceled"].includes(e.last_event)) continue;
+      for (const addr of e.to) emails.add(addr.trim().toLowerCase());
+    }
+    if (older || !res.data.has_more || !rows.length) break;
+    after = rows[rows.length - 1].id;
+    await sleep(250);
+  }
+  return { emails: [...emails], scanned };
 }
 
 /** Send a single test copy of a broadcast to one address. Returns the outcome. */

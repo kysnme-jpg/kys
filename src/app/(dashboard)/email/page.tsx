@@ -3,9 +3,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { Mail, Send, Lock, Eye, Users, CheckCircle2, AlertCircle, ImagePlus, FileText, X } from "lucide-react";
 import { AudienceSelect, type AudienceValue } from "@/components/audience/audience-select";
+import { EmailCheck } from "@/components/email/email-check";
+import { RecentBlasts, type ExcludeMode } from "@/components/email/recent-blasts";
 import { describeAudience, type AudienceScope } from "@/lib/posts";
 
-interface LogRow { id: string; to: string; subject: string | null; status: string; createdAt: string; }
 
 export default function EmailComposerPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -16,7 +17,9 @@ export default function EmailComposerPage() {
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [log, setLog] = useState<LogRow[]>([]);
+  const [logKey, setLogKey] = useState(0);
+  // "Send to the people who missed an earlier blast": leave out those who got it.
+  const [exclude, setExclude] = useState<ExcludeMode | null>(null);
   // Optional flyer: a picture shown in the email, or a PDF linked from it.
   const [flyer, setFlyer] = useState<{ url: string; kind: "image" | "pdf"; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -34,15 +37,16 @@ export default function EmailComposerPage() {
     else setNotice({ kind: "err", text: d.error || "Couldn't upload the flyer." });
   };
 
-  const loadLog = useCallback(() => {
-    fetch("/api/email-log?type=BROADCAST").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setLog(d.logs || []); });
-  }, []);
+  const loadLog = useCallback(() => setLogKey((k) => k + 1), []);
 
-  // Live recipient count whenever the audience changes.
+  // Live recipient count whenever the audience (or the "leave out" list) changes.
   useEffect(() => {
     const params = new URLSearchParams({ scope: audience.scope, ...(audience.role ? { role: audience.role } : {}), ...(audience.tag ? { tag: audience.tag } : {}) });
     setCount(null);
-    fetch(`/api/email/recipients?${params}`)
+    const req = exclude
+      ? fetch("/api/email/recipients", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: audience.scope, role: audience.role, tag: audience.tag, excludeBlastId: exclude.blastId, excludeEmails: exclude.emails }) })
+      : fetch(`/api/email/recipients?${params}`);
+    req
       .then((r) => {
         if (r.status === 403 || r.status === 401) { setAllowed(false); return null; }
         setAllowed(true);
@@ -50,13 +54,12 @@ export default function EmailComposerPage() {
       })
       .then((d) => { if (d && typeof d.count === "number") setCount(d.count); })
       .catch(() => {});
-  }, [audience]);
-
-  useEffect(() => { loadLog(); }, [loadLog]);
+  }, [audience, exclude]);
 
   const payload = () => ({
     audienceScope: audience.scope, audienceRole: audience.role, audienceTag: audience.tag,
     subject, message, flyerUrl: flyer?.url || null,
+    ...(exclude ? { excludeBlastId: exclude.blastId, excludeEmails: exclude.emails } : {}),
   });
 
   const sendTest = async () => {
@@ -75,8 +78,14 @@ export default function EmailComposerPage() {
     setBusy(false);
     const d = await res.json().catch(() => ({}));
     if (res.ok) {
-      setNotice({ kind: "ok", text: `Sent to ${d.sent} ${d.sent === 1 ? "person" : "people"}${d.failed ? ` — ${d.failed} failed` : ""}.` });
-      setSubject(""); setMessage(""); setFlyer(null); loadLog();
+      const missed = (d.failed || 0) + (d.invalid || 0);
+      setNotice({
+        kind: missed ? "err" : "ok",
+        text: `Sent to ${d.sent} ${d.sent === 1 ? "person" : "people"}.` + (missed
+          ? ` ${missed} didn't get it: ${(d.reasons || []).map((r: { reason: string; count: number }) => `${r.count} — ${r.reason}`).join("; ")}. See Recent blasts → Details to fix and send again.`
+          : ""),
+      });
+      setSubject(""); setMessage(""); setFlyer(null); setExclude(null); loadLog();
     } else setNotice({ kind: "err", text: d.error || "Send failed." });
   };
 
@@ -110,9 +119,16 @@ export default function EmailComposerPage() {
             <Users className="h-5 w-5 text-accent shrink-0" />
             <span className="text-[14px] text-ink">
               {count === null ? "Counting recipients…" : <><b>{count}</b> {count === 1 ? "person" : "people"} will receive this</>}
-              {count === 0 && <span className="text-[var(--muted)]"> — no one in this audience has an email on file.</span>}
+              {count === 0 && <span className="text-[var(--muted)]"> — {exclude ? "everyone already got it." : "no one in this audience has an email on file."}</span>}
             </span>
           </div>
+          {exclude && (
+            <div className="rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3 text-[14px] text-ink flex items-start justify-between gap-3">
+              <span>Leaving out the <b>{exclude.leftOutLabel}</b> who already got <b>“{exclude.subject}”</b>{exclude.note ? <span className="block text-[13px] text-[var(--muted)] mt-0.5">{exclude.note}</span> : null}</span>
+              <button type="button" onClick={() => setExclude(null)} className="shrink-0 text-[13px] font-semibold underline">Send to everyone</button>
+            </div>
+          )}
+          <EmailCheck audience={audience} />
 
           <div>
             <label className="block text-[13px] font-semibold text-[var(--muted)] mb-1.5">Subject</label>
@@ -184,24 +200,15 @@ export default function EmailComposerPage() {
             </div>
           )}
 
-          <div>
-            <div className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)] mb-2">Recent blasts</div>
-            {log.length === 0 ? (
-              <p className="text-[14px] text-[var(--muted)]">No email blasts yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {log.map((l) => (
-                  <div key={l.id} className="rounded-2xl border-[1.5px] border-line bg-surface px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[14.5px] text-ink truncate">{l.subject || "(no subject)"}</span>
-                      <span className={`text-[11px] font-bold uppercase rounded-full px-2 py-0.5 ${l.status === "FAILED" ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"}`}>{l.status}</span>
-                    </div>
-                    <div className="text-[12.5px] text-[var(--muted)] mt-0.5">{l.to} · {new Date(l.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <RecentBlasts refreshKey={logKey}
+            onSendToMissed={(mode, scope) => {
+              setExclude(mode);
+              if (scope) setAudience({ scope, role: null, tag: null });
+              if (mode.subject) setSubject(mode.subject);
+              setNotice(null);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onSent={(text, ok) => { setNotice({ kind: ok ? "ok" : "err", text }); loadLog(); }} />
         </div>
       </div>
     </div>

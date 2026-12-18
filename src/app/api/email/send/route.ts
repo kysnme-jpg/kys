@@ -5,6 +5,7 @@ import { resolveAudienceRecipients } from "@/lib/audience-recipients";
 import { validateAudience, describeAudience, type AudienceScope } from "@/lib/posts";
 import { sendBroadcast, sendBroadcastTest, type BroadcastFlyer } from "@/lib/email";
 import { getBaseUrl } from "@/lib/base-url";
+import { excludedEmails, topReasons } from "@/lib/email-blasts";
 
 export const runtime = "nodejs";
 
@@ -51,10 +52,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ test: true, to: me.email });
   }
 
-  // Real send.
-  const recipients = await resolveAudienceRecipients(actor.storeId, target);
+  // Real send — optionally leaving out people who already got an earlier blast.
+  const exclude = await excludedEmails(actor.storeId, body.excludeBlastId, body.excludeEmails);
+  if (exclude === "bad-blast") return NextResponse.json({ error: "That earlier blast wasn't found." }, { status: 400 });
+  const recipients = (await resolveAudienceRecipients(actor.storeId, target)).filter((r) => !exclude.has(r.email.trim().toLowerCase()));
   if (recipients.length === 0) {
-    return NextResponse.json({ error: "That audience has no one with an email address." }, { status: 400 });
+    return NextResponse.json({ error: exclude.size ? "Everyone in that audience already got it." : "That audience has no one with an email address." }, { status: 400 });
   }
 
   const result = await sendBroadcast({ recipients, subject, message, storeName, flyer });
@@ -62,16 +65,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Email isn't configured on the server (RESEND_API_KEY missing)." }, { status: 502 });
   }
 
-  // Log ONE summary row so the email log stays readable.
-  await db.emailLog.create({
+  // Keep a record of the blast and what happened to each person.
+  const blast = await db.emailBlast.create({
     data: {
-      storeId: actor.storeId,
-      to: `${result.sent} recipient${result.sent === 1 ? "" : "s"} — ${describeAudience(target)}`,
-      type: "BROADCAST",
-      subject: flyer ? `${subject} (with flyer)` : subject,
-      status: result.failed > 0 ? (result.sent > 0 ? "SENT" : "FAILED") : "SENT",
+      storeId: actor.storeId, subject, message, flyerUrl: body.flyerUrl ? String(body.flyerUrl) : null,
+      audience: describeAudience(target) + (exclude.size ? ` (leaving out ${exclude.size} who already got it)` : ""),
+      audienceJson: JSON.stringify(target), sent: result.sent, failed: result.failed, invalid: result.invalid,
+      parentId: typeof body.excludeBlastId === "string" && body.excludeBlastId ? body.excludeBlastId : null,
+      recipients: { createMany: { data: result.outcomes.map((o) => ({ email: o.email, name: o.name, status: o.status, reason: o.reason ?? null })) } },
     },
-  }).catch(() => {});
+    select: { id: true },
+  });
 
-  return NextResponse.json({ sent: result.sent, failed: result.failed, total: recipients.length });
+  return NextResponse.json({ id: blast.id, sent: result.sent, failed: result.failed, invalid: result.invalid, total: recipients.length, reasons: topReasons(result.outcomes) });
 }

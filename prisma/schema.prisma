@@ -62,36 +62,37 @@ model Store {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  users            User[]
-  consignors       Consignor[]
-  items            Item[]
-  sales            Sale[]
-  payouts          Payout[]
-  categories       Category[]
-  customers        Customer[]
-  discountRules    DiscountRule[]
-  apiKeys          ApiKey[]
-  webhookEndpoints WebhookEndpoint[]
-  contracts        Contract[]
-  workLogs         WorkLog[]
-  consignAppts     ConsignAppointment[]
-  consignBlocks    ConsignBlockedDate[]
-  layaways         Layaway[]
-  borrowedGarments BorrowedGarment[]
-  sipShopEvents    SipShopEvent[]
-  emailLogs        EmailLog[]
-  consignorMessages ConsignorMessage[]
-  rolePermissions  RolePermission[]
-  posts            Post[]
-  externalThreads  ExternalThread[]
-  internalChannels InternalChannel[]
-  internalThreads  InternalThread[]
-  tags             Tag[]
+  users               User[]
+  consignors          Consignor[]
+  items               Item[]
+  sales               Sale[]
+  payouts             Payout[]
+  categories          Category[]
+  customers           Customer[]
+  discountRules       DiscountRule[]
+  apiKeys             ApiKey[]
+  webhookEndpoints    WebhookEndpoint[]
+  contracts           Contract[]
+  workLogs            WorkLog[]
+  consignAppts        ConsignAppointment[]
+  consignBlocks       ConsignBlockedDate[]
+  layaways            Layaway[]
+  borrowedGarments    BorrowedGarment[]
+  sipShopEvents       SipShopEvent[]
+  emailLogs           EmailLog[]
+  emailBlasts         EmailBlast[]
+  consignorMessages   ConsignorMessage[]
+  rolePermissions     RolePermission[]
+  posts               Post[]
+  externalThreads     ExternalThread[]
+  internalChannels    InternalChannel[]
+  internalThreads     InternalThread[]
+  tags                Tag[]
   notificationSetting NotificationSetting?
-  siteContent      SiteContent?
-  galleryPosts     GalleryPost[]
-  siteRequests     SiteRequest[]
-  siteVisits       SiteVisit[]
+  siteContent         SiteContent?
+  galleryPosts        GalleryPost[]
+  siteRequests        SiteRequest[]
+  siteVisits          SiteVisit[]
 }
 
 // ─── USERS (store staff) ──────────────────────────────────────────────────────
@@ -141,29 +142,29 @@ model RolePermission {
 // ─── CONSIGNORS ───────────────────────────────────────────────────────────────
 
 model Consignor {
-  id               String    @id @default(cuid())
+  id               String        @id @default(cuid())
   storeId          String
-  store            Store     @relation(fields: [storeId], references: [id])
+  store            Store         @relation(fields: [storeId], references: [id])
   firstName        String
   lastName         String
   email            String?
   phone            String?
   address          String?
-  splitPercent     Float     @default(50)
-  balance          Float     @default(0)
+  splitPercent     Float         @default(50)
+  balance          Float         @default(0)
   notes            String?
   contractSignedAt DateTime?
   portalPassword   String?
-  portalEnabled    Boolean   @default(true) // on by default; they can sign in once a login has been sent
-  portalMustReset  Boolean   @default(false) // force a password reset on next portal login
+  portalEnabled    Boolean       @default(true) // on by default; they can sign in once a login has been sent
+  portalMustReset  Boolean       @default(false) // force a password reset on next portal login
   bankAccountMask  String?
-  achEnabled       Boolean   @default(false)
+  achEnabled       Boolean       @default(false)
   payoutMethod     PayoutMethod?
   zelleHandle      String?
   cashAppHandle    String?
-  unsoldPreference String?   // PICKUP | DONATE | CONTINUE
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  unsoldPreference String? // PICKUP | DONATE | CONTINUE
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   items          Item[]
   ledgerEntries  LedgerEntry[]
@@ -207,47 +208,47 @@ enum ItemStatus {
 }
 
 model Item {
-  id           String     @id @default(cuid())
-  storeId      String
-  store        Store      @relation(fields: [storeId], references: [id])
-  consignorId  String?
-  consignor    Consignor? @relation(fields: [consignorId], references: [id])
-  categoryId   String?
-  category     Category?  @relation(fields: [categoryId], references: [id])
+  id          String     @id @default(cuid())
+  storeId     String
+  store       Store      @relation(fields: [storeId], references: [id])
+  consignorId String?
+  consignor   Consignor? @relation(fields: [consignorId], references: [id])
+  categoryId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id])
 
-  sku            String     @unique @default(cuid())
-  barcode        String?
-  title          String
-  description    String?
-  brand          String?
-  size           String?
-  color          String?
-  condition      String?
-  type           ItemType   @default(CONSIGNED)
-  status         ItemStatus @default(ACTIVE)
+  sku         String     @unique @default(cuid())
+  barcode     String?
+  title       String
+  description String?
+  brand       String?
+  size        String?
+  color       String?
+  condition   String?
+  type        ItemType   @default(CONSIGNED)
+  status      ItemStatus @default(ACTIVE)
 
-  price          Float
+  price         Float
   /// The price the item was first tagged at (set automatically); a lower price now means it was marked down.
-  originalPrice  Float?
-  retailPrice    Float?     // original retail ("was") price, shown crossed out online
-  costPrice      Float?
-  location       String?    // IN_STORE | STORAGE
-  splitPercent   Float?
+  originalPrice Float?
+  retailPrice   Float? // original retail ("was") price, shown crossed out online
+  costPrice     Float?
+  location      String? // IN_STORE | STORAGE
+  splitPercent  Float?
 
-  photoUrls      String[]
-  shopifyId      String?
+  photoUrls String[]
+  shopifyId String?
 
-  listedOnline   Boolean    @default(false)
-  featuredOnline Boolean    @default(false)
+  listedOnline   Boolean @default(false)
+  featuredOnline Boolean @default(false)
 
-  expiresAt      DateTime?
-  soldAt         DateTime?
+  expiresAt         DateTime?
+  soldAt            DateTime?
   returnRequestedAt DateTime? // consignor asked (via portal) to have this item back
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  saleItems      SaleItem[]
-  fees           ItemFee[]
+  saleItems SaleItem[]
+  fees      ItemFee[]
 }
 
 // A charge the consignor pays out of their share for this item — dry cleaning,
@@ -277,8 +278,8 @@ model Customer {
   email     String?
   phone     String?
   points    Int      @default(0)
-  birthday  String?  // "MM-DD" for birthday offers
-  source    String?  // how they heard about us
+  birthday  String? // "MM-DD" for birthday offers
+  source    String? // how they heard about us
   createdAt DateTime @default(now())
 
   sales          Sale[]
@@ -302,11 +303,11 @@ enum SaleStatus {
 }
 
 model Sale {
-  id             String        @id @default(cuid())
-  storeId        String
-  store          Store         @relation(fields: [storeId], references: [id])
-  customerId     String?
-  customer       Customer?     @relation(fields: [customerId], references: [id])
+  id         String    @id @default(cuid())
+  storeId    String
+  store      Store     @relation(fields: [storeId], references: [id])
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
 
   subtotal       Float
   taxAmount      Float         @default(0)
@@ -328,11 +329,11 @@ model Sale {
 }
 
 model SaleItem {
-  id           String @id @default(cuid())
+  id           String    @id @default(cuid())
   saleId       String
-  sale         Sale   @relation(fields: [saleId], references: [id])
+  sale         Sale      @relation(fields: [saleId], references: [id])
   itemId       String
-  item         Item   @relation(fields: [itemId], references: [id])
+  item         Item      @relation(fields: [itemId], references: [id])
   price        Float
   /// This line's share of a register discount (the consignor's split is on price − discount).
   discount     Float     @default(0)
@@ -419,16 +420,16 @@ model DiscountRule {
 // ─── API KEYS ─────────────────────────────────────────────────────────────────
 
 model ApiKey {
-  id          String    @id @default(cuid())
-  storeId     String
-  store       Store     @relation(fields: [storeId], references: [id])
-  name        String
-  keyHash     String    @unique
-  keyPrefix   String
-  lastUsedAt  DateTime?
-  expiresAt   DateTime?
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(cuid())
+  storeId    String
+  store      Store     @relation(fields: [storeId], references: [id])
+  name       String
+  keyHash    String    @unique
+  keyPrefix  String
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
 }
 
 // ─── WEBHOOK ENDPOINTS ────────────────────────────────────────────────────────
@@ -535,21 +536,21 @@ model NotificationSetting {
 // already guarantee at most one thread per consignor and per customer.
 
 model ExternalThread {
-  id            String  @id @default(cuid())
-  storeId       String
-  store         Store   @relation(fields: [storeId], references: [id])
-  externalClass String // "CONSIGNOR" | "CUSTOMER"
-  consignorId   String?    @unique
-  consignor     Consignor? @relation(fields: [consignorId], references: [id])
-  customerId    String?    @unique
-  customer      Customer?  @relation(fields: [customerId], references: [id])
-  subject       String?
-  status        String   @default("OPEN") // OPEN | ARCHIVED
-  lastMessageAt DateTime @default(now())
+  id                 String     @id @default(cuid())
+  storeId            String
+  store              Store      @relation(fields: [storeId], references: [id])
+  externalClass      String // "CONSIGNOR" | "CUSTOMER"
+  consignorId        String?    @unique
+  consignor          Consignor? @relation(fields: [consignorId], references: [id])
+  customerId         String?    @unique
+  customer           Customer?  @relation(fields: [customerId], references: [id])
+  subject            String?
+  status             String     @default("OPEN") // OPEN | ARCHIVED
+  lastMessageAt      DateTime   @default(now())
   // §7 throttle: last time an email nudge was sent for each direction.
   storeNotifiedAt    DateTime?
   externalNotifiedAt DateTime?
-  createdAt     DateTime @default(now())
+  createdAt          DateTime   @default(now())
 
   messages ExternalMessage[]
   notes    ExternalInternalNote[]
@@ -723,6 +724,41 @@ model PostRsvp {
 
 // ─── EMAIL LOG ───────────────────────────────────────────────────────────────
 
+// One email blast (More → Email blast) and what happened to each person, so the
+// page shows true numbers and can send it again to just the people who missed it.
+model EmailBlast {
+  id           String                @id @default(cuid())
+  storeId      String
+  store        Store                 @relation(fields: [storeId], references: [id])
+  subject      String
+  message      String                @db.Text
+  flyerUrl     String?
+  audience     String // e.g. "All customers"
+  audienceJson String // the audience target, to re-resolve "who hasn't got it yet"
+  sent         Int                   @default(0)
+  failed       Int                   @default(0)
+  invalid      Int                   @default(0)
+  /// Set when this blast re-sent an earlier one to the people who missed it.
+  parentId     String?
+  createdAt    DateTime              @default(now())
+  recipients   EmailBlastRecipient[]
+
+  @@index([storeId, createdAt])
+}
+
+model EmailBlastRecipient {
+  id        String     @id @default(cuid())
+  blastId   String
+  blast     EmailBlast @relation(fields: [blastId], references: [id], onDelete: Cascade)
+  email     String
+  name      String     @default("")
+  status    String // SENT | FAILED | INVALID
+  reason    String?
+  createdAt DateTime   @default(now())
+
+  @@index([blastId, status])
+}
+
 model EmailLog {
   id          String     @id @default(cuid())
   storeId     String
@@ -730,7 +766,7 @@ model EmailLog {
   consignorId String?
   consignor   Consignor? @relation(fields: [consignorId], references: [id])
   to          String
-  type        String     // INVENTORY | CONTRACT | APPOINTMENT | OTHER
+  type        String // INVENTORY | CONTRACT | APPOINTMENT | OTHER
   subject     String?
   status      String     @default("SENT") // SENT | TEST | FAILED
   createdAt   DateTime   @default(now())
@@ -739,35 +775,35 @@ model EmailLog {
 // ─── LAYAWAY AGREEMENTS ──────────────────────────────────────────────────────
 
 model Layaway {
-  id           String    @id @default(cuid())
-  storeId      String
-  store        Store     @relation(fields: [storeId], references: [id])
-  buyerName    String // full name, kept in sync with firstName + lastName
-  firstName    String?
-  lastName     String?
-  address      String?
-  cityStateZip String?
-  phone        String?
-  email        String?
-  items        String    @db.Text
-  totalPrice   Float
-  serviceFee   Float     @default(5)
-  deposit      Float     @default(0)
-  payment2     Float     @default(0)
-  payment3     Float     @default(0)
-  finalPayment Float     @default(0)
-  amountPaid   Float     @default(0)
-  startDate    DateTime  @default(now())
-  status       String    @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
-  reminder15At DateTime?
-  reminder30At DateTime?
-  reminder45At DateTime?
+  id             String    @id @default(cuid())
+  storeId        String
+  store          Store     @relation(fields: [storeId], references: [id])
+  buyerName      String // full name, kept in sync with firstName + lastName
+  firstName      String?
+  lastName       String?
+  address        String?
+  cityStateZip   String?
+  phone          String?
+  email          String?
+  items          String    @db.Text
+  totalPrice     Float
+  serviceFee     Float     @default(5)
+  deposit        Float     @default(0)
+  payment2       Float     @default(0)
+  payment3       Float     @default(0)
+  finalPayment   Float     @default(0)
+  amountPaid     Float     @default(0)
+  startDate      DateTime  @default(now())
+  status         String    @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
+  reminder15At   DateTime?
+  reminder30At   DateTime?
+  reminder45At   DateTime?
   // Recurring reminders: one every 14 days from startDate until paid.
   // reminderCount = how many 14-day periods have been reminded for.
   reminderCount  Int       @default(0)
   lastReminderAt DateTime? // most recent reminder of any kind (automatic or manual)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 // ─── BORROWED GARMENT AGREEMENTS ─────────────────────────────────────────────
@@ -787,7 +823,7 @@ model BorrowedGarment {
   items            String    @db.Text
   conditionPickup  String?
   conditionDropoff String?
-  dryCleaning      String?   // BORROWER | NOT_BORROWER | UPON_RETURN
+  dryCleaning      String? // BORROWER | NOT_BORROWER | UPON_RETURN
   status           String    @default("OUT") // OUT | RETURNED
   returnReminderAt DateTime?
   day3ReminderAt   DateTime? // automatic reminder 3 days after borrowing
@@ -806,7 +842,7 @@ model SipShopEvent {
   phone          String?
   email          String?
   guests         Int       @default(0)
-  eventDate      DateTime  // date-only, UTC midnight
+  eventDate      DateTime // date-only, UTC midnight
   notes          String?
   status         String    @default("SCHEDULED") // SCHEDULED | COMPLETED | CANCELLED
   reminderSentAt DateTime?
@@ -821,8 +857,8 @@ model ConsignAppointment {
   storeId   String
   store     Store    @relation(fields: [storeId], references: [id])
   date      DateTime // the appointment day (date-only, UTC midnight)
-  slot      Int      // 0-3 = standard Saturday slots; >=10 = custom day/time entries
-  startTime String?  // "HH:MM" for custom appointments (any day/time)
+  slot      Int // 0-3 = standard Saturday slots; >=10 = custom day/time entries
+  startTime String? // "HH:MM" for custom appointments (any day/time)
   name      String
   email     String?
   phone     String?
@@ -853,21 +889,21 @@ enum ContractStatus {
 }
 
 model Contract {
-  id           String         @id @default(cuid())
-  storeId      String
-  store        Store          @relation(fields: [storeId], references: [id])
-  consignorId  String
-  consignor    Consignor      @relation(fields: [consignorId], references: [id])
-  title        String         @default("Consignment Agreement")
-  body         String         @db.Text
-  splitPercent Float
-  status       ContractStatus @default(DRAFT)
-  signedAt     DateTime?
-  signatureData String?       @db.Text // base64 SVG/PNG of signature
-  signerIp     String?
-  expiresAt    DateTime?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id            String         @id @default(cuid())
+  storeId       String
+  store         Store          @relation(fields: [storeId], references: [id])
+  consignorId   String
+  consignor     Consignor      @relation(fields: [consignorId], references: [id])
+  title         String         @default("Consignment Agreement")
+  body          String         @db.Text
+  splitPercent  Float
+  status        ContractStatus @default(DRAFT)
+  signedAt      DateTime?
+  signatureData String?        @db.Text // base64 SVG/PNG of signature
+  signerIp      String?
+  expiresAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 // ─── CONSIGNOR ↔ STORE MESSAGES ───────────────────────────────────────────────
@@ -878,7 +914,7 @@ model ConsignorMessage {
   store           Store     @relation(fields: [storeId], references: [id])
   consignorId     String
   consignor       Consignor @relation(fields: [consignorId], references: [id])
-  sender          String    // "STORE" | "CONSIGNOR"
+  sender          String // "STORE" | "CONSIGNOR"
   body            String    @db.Text
   readByStore     Boolean   @default(false)
   readByConsignor Boolean   @default(false)
@@ -924,9 +960,9 @@ model SiteRequest {
   id          String    @id @default(cuid())
   storeId     String
   store       Store     @relation(fields: [storeId], references: [id])
-  kind        String    // SERVICE | HOLD
+  kind        String // SERVICE | HOLD
   service     String?
-  stylist     String?   // chosen stylist, for personal shopping & styling
+  stylist     String? // chosen stylist, for personal shopping & styling
   itemId      String?
   itemTitle   String?
   date        DateTime? // requested day (date-only, UTC midnight)

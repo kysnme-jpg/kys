@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { z } from "zod";
+import { formatPhone } from "@/lib/phone";
 
 // Blank optional fields arrive as "" from the form — treat them as absent so
 // e.g. an empty email doesn't fail .email() validation.
@@ -79,6 +80,38 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   }
   const storeId = (session.user as any).storeId;
+
+  // Possible duplicate? Same email, phone, or first + last name as someone already
+  // here. The page shows who and offers "Add anyway" (allowDuplicate: true).
+  if (body.allowDuplicate !== true) {
+    const d = parsed.data;
+    const phone = d.phone ? formatPhone(d.phone) : null;
+    const matches = await db.consignor.findMany({
+      where: {
+        storeId,
+        OR: [
+          ...(d.email ? [{ email: { equals: d.email.trim(), mode: "insensitive" as const } }] : []),
+          ...(phone ? [{ phone }] : []),
+          { firstName: { equals: d.firstName.trim(), mode: "insensitive" as const }, lastName: { equals: d.lastName.trim(), mode: "insensitive" as const } },
+        ],
+      },
+      select: { id: true, firstName: true, lastName: true, email: true, phone: true, _count: { select: { items: true } } },
+      take: 5,
+    });
+    if (matches.length) {
+      return NextResponse.json({
+        error: "This looks like a consignor you already have.",
+        duplicates: matches.map((m) => ({
+          id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), email: m.email, phone: m.phone, items: m._count.items,
+          same: [
+            d.email && m.email && m.email.toLowerCase() === d.email.trim().toLowerCase() ? "email" : "",
+            phone && m.phone === phone ? "phone" : "",
+            m.firstName.toLowerCase() === d.firstName.trim().toLowerCase() && m.lastName.toLowerCase() === d.lastName.trim().toLowerCase() ? "name" : "",
+          ].filter(Boolean),
+        })),
+      }, { status: 409 });
+    }
+  }
 
   const consignor = await db.consignor.create({
     data: { ...parsed.data, storeId },

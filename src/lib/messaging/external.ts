@@ -368,3 +368,18 @@ export async function getConsignorThreadForStaff(actor: Actor, consignorId: stri
   });
   return { messages: rows.map((m) => ({ id: m.id, sender: senderLabel(m.senderClass), body: m.body, createdAt: m.createdAt })) };
 }
+
+/**
+ * Before deleting a consignor: remove their conversation if it has no messages
+ * (opening a consignor's page creates an empty one). A conversation with messages
+ * is kept, and the consignor can't be deleted.
+ */
+export async function removeEmptyConsignorThread(actor: Actor, consignorId: string): Promise<"none" | "removed" | "has-messages"> {
+  if (actor.class !== "INTERNAL") throw new Error("Staff only.");
+  const t = await db.externalThread.findFirst({ where: { consignorId, storeId: actor.storeId }, select: { id: true } });
+  if (!t) return "none";
+  const n = await db.externalMessage.count({ where: { threadId: t.id } });
+  if (n > 0) return "has-messages";
+  await db.externalThread.delete({ where: { id: t.id } }); // internal notes go with it
+  return "removed";
+}

@@ -372,7 +372,14 @@ The people who bring you items to sell. Open **Consignors** from the sidebar.
   Under the search box you'll see how many are shown and what they're owed;
   **Show all** goes back to everyone. It works together with search, and you can
   tick **Select all** to use the bulk actions on just the consignors shown.
-- **Add** a consignor with the **Add** button (name, contact, split %).
+- **Add** a consignor with the **Add** button (name, contact, split %). If someone
+  with the **same email, phone or name** is already here, a **Possible duplicate**
+  window shows them (with their items count and an **Open** link). Choose **Go back**,
+  or **Add anyway** if it really is a different person.
+- **Deleting a consignor** works when they have no items, earnings, payouts,
+  contracts or messages (e.g. a duplicate added by mistake) — from the list's edit
+  window or by ticking and **Delete**. If something is in the way, the message says
+  exactly what (e.g. "has 19 items").
 - **Click a consignor** to edit their name, contact, **split %**, and **portal
   access**, or open **Details** for their full items / earnings / payout history.
 - **Bulk actions:** set split %, enable/disable portal access, delete.

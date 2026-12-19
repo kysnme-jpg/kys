@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { requireInternal } from "@/lib/authz";
+import { deleteConsignorSafely } from "@/lib/consignor-delete";
 import { db } from "@/lib/db";
 
 // Bulk actions on consignors: setSplit, enablePortal, disablePortal, delete.
@@ -29,8 +31,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ affected: r.count });
     }
     if (action === "delete") {
-      const r = await db.consignor.deleteMany({ where });
-      return NextResponse.json({ affected: r.count });
+      const g = await requireInternal(req);
+      if (!g.ok) return g.res;
+      let affected = 0;
+      const problems: string[] = [];
+      for (const id of ids as string[]) {
+        const r = await deleteConsignorSafely(g.actor, id);
+        if (r.ok) affected++; else if (r.status !== 404) problems.push(r.error);
+      }
+      if (problems.length && !affected) return NextResponse.json({ error: problems.join("\n") }, { status: 409 });
+      return NextResponse.json({ affected, ...(problems.length ? { warning: problems.join("\n") } : {}) });
     }
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch {

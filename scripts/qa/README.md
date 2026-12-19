@@ -138,3 +138,7 @@ no-photo option, and printing only ticked items.
 
 `29-bulk-delete.mjs` checks deleting several items at once from a consignor's page
 (asks first; Cancel keeps them) and that sold items are never deleted.
+
+`30-consignor-duplicates.mjs` checks the Possible duplicate warning (same email, phone
+typed differently, or name; Add anyway), that an empty duplicate can be deleted even
+after its page was opened, and that a consignor with items can't be (with the reason).

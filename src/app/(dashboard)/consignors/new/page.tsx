@@ -12,6 +12,8 @@ export default function NewConsignorPage() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  type Dup = { id: string; name: string; email: string | null; phone: string | null; items: number; same: string[] };
+  const [dups, setDups] = useState<Dup[] | null>(null);
 
   const [form, setForm] = useState({
     firstName: "",
@@ -30,8 +32,7 @@ export default function NewConsignorPage() {
 
   const set = (key: string, value: any) => setForm((f) => ({ ...f, [key]: value }));
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (allowDuplicate = false) => {
     setSaving(true);
     setError("");
 
@@ -46,10 +47,16 @@ export default function NewConsignorPage() {
           address: form.address.trim() || undefined,
           notes: form.notes.trim() || undefined,
           splitPercent: parseFloat(form.splitPercent) || 50,
+          allowDuplicate,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && Array.isArray(data.duplicates)) {
+        setDups(data.duplicates);
+        setSaving(false);
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "Couldn't save this consignor. Please try again.");
         setSaving(false);
@@ -61,6 +68,7 @@ export default function NewConsignorPage() {
       setSaving(false);
     }
   };
+  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); save(false); };
 
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-6">
@@ -70,6 +78,29 @@ export default function NewConsignorPage() {
         </Link>
         <h1 className="text-2xl font-bold text-gray-900">Add Consignor</h1>
       </div>
+
+      {dups && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="dup-title" className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onClick={(e) => { if (e.target === e.currentTarget) setDups(null); }}>
+          <div className="w-full max-w-md rounded-3xl bg-surface border-[1.5px] border-line p-6 shadow-xl">
+            <h2 id="dup-title" className="text-[20px] font-semibold text-ink">Possible duplicate</h2>
+            <p className="text-[15px] text-[var(--muted)] mt-1">You already have {dups.length === 1 ? "a consignor" : "consignors"} with the same {[...new Set(dups.flatMap((d) => d.same))].join(" / ") || "details"}:</p>
+            <ul className="mt-3 space-y-2">
+              {dups.map((d) => (
+                <li key={d.id} className="rounded-2xl border-[1.5px] border-line px-4 py-3">
+                  <p className="font-semibold text-ink">{d.name}</p>
+                  <p className="text-[13.5px] text-[var(--muted)]">{[d.email, d.phone, `${d.items} item${d.items === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[12.5px] text-amber-800 mt-0.5">Same {d.same.join(" & ")}</p>
+                  <Link href={`/consignors/${d.id}`} className="inline-block mt-1.5 text-[14px] font-semibold text-accent underline">Open {d.name}</Link>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2 mt-5">
+              <Button type="button" variant="outline" onClick={() => setDups(null)}>Go back</Button>
+              <Button type="button" onClick={() => { setDups(null); save(true); }}>Add anyway</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card>

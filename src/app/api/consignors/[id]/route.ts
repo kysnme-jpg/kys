@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { requireInternal } from "@/lib/authz";
+import { deleteConsignorSafely } from "@/lib/consignor-delete";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -66,16 +68,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const g = await requireInternal(req);
+  if (!g.ok) return g.res;
   const { id } = await params;
-  const storeId = (session.user as any).storeId;
-
-  try {
-    const r = await db.consignor.deleteMany({ where: { id, storeId } });
-    if (r.count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json({ deleted: true });
-  } catch {
-    return NextResponse.json({ error: "Can't delete a consignor with items, sales, or payouts" }, { status: 409 });
-  }
+  const r = await deleteConsignorSafely(g.actor, id);
+  if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+  return NextResponse.json({ deleted: true });
 }

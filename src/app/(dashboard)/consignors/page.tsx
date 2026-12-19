@@ -138,14 +138,15 @@ export default function ConsignorsPage() {
     setSaving(false); setEditing(null); load();
   };
   const deleteOne = async (id: string) => {
-    if (!confirm("Delete this consignor? (Only works if they have no items/payouts.)")) return;
+    if (!confirm("Delete this consignor? (Only consignors with no items, sales or payouts can be deleted.)")) return;
     const res = await fetch(`/api/consignors/${id}`, { method: "DELETE" });
     if (!res.ok) { const d = await res.json(); alert(d.error || "Couldn't delete"); return; }
     setEditing(null); load();
   };
   const bulk = async (action: string, value?: string) => {
     const res = await fetch("/api/consignors/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ids: [...selected], value }) });
-    if (res.ok) { clearSel(); load(); } else { const d = await res.json(); alert(d.error || "Failed"); }
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) { clearSel(); load(); if (d.warning) alert(`Deleted ${d.affected}. Some couldn't be:\n${d.warning}`); } else alert(d.error || "Failed");
     return res.ok;
   };
 

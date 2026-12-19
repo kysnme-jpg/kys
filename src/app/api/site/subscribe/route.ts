@@ -5,6 +5,7 @@ import { getSiteStore } from "@/lib/site";
 import { WEBSITE_SUBSCRIBER_TAG } from "@/lib/site-content";
 import { toE164 } from "@/lib/sms";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { setUnsubscribed } from "@/lib/unsubscribe";
 
 export const runtime = "nodejs";
 
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest) {
       data: { ...(textOptIn && !customer.phone ? { phone } : {}), ...(firstName && !customer.firstName ? { firstName } : {}) },
     });
   }
+
+  // Signing up again means they want emails again.
+  await setUnsubscribed(store.id, email, false);
 
   const tags = [WEBSITE_SUBSCRIBER_TAG, ...(textOptIn ? [TEXT_TAG] : [])];
   for (const name of tags) {

@@ -600,6 +600,12 @@ Your loyalty members. Open **Customers** from the sidebar.
   bought, grouped by sale (date and amount), with each item's price and which
   consignor it came from.
 - **Bulk actions:** add points to many at once, or delete.
+- **Show filter** (under the search box): pick **All customers**, any **tag** —
+  for example **Website sign-up** to see everyone who joined your email list on
+  the website — or **Unsubscribed from emails**. Each choice shows how many people
+  it has. Search works inside the filter, and **Show everyone** goes back.
+  Customers who unsubscribed carry a small *Unsubscribed from emails* note on
+  their card.
 - Customers earn **1 point per $1** spent (when attached to a sale) and redeem
   **100 points = $1** at the POS.
 
@@ -900,6 +906,11 @@ new visitors, with a *No thanks* option). Each person becomes a customer tagged
 reach them with **Email blast** or the content feed by choosing that tag. The
 Website page shows how many have signed up.
 
+Sign-ups go straight into **Customers** — the same list the kiosk sign-in
+(`/welcome`) fills. On the **Customers** page, set **Show** to **Website sign-up**
+to see just them. If someone who unsubscribed signs up on the website again, they
+are put back on the list.
+
 ### Policies
 The **Policies** page covers *all online sales are final*, free shipping over
 $100, layaway, payment methods and a **privacy policy**. Read it over and tell us
@@ -1037,6 +1048,17 @@ Press **Check who got it** to ask the email service, then **Send it to the peopl
 who missed it…**: the composer fills in the subject and leaves out everyone who
 already got it (it says how many). Write the message and add the flyer again — the
 older blasts didn't save them — then send.
+
+**Unsubscribe link.** Every blast email ends with a short footer: why they're
+getting it, an **Unsubscribe** link, and your store address. The link opens a page
+on your website where they confirm with one button (and can change their mind
+with *Keep me on the list*). Many email apps (Gmail, Apple Mail) also show their own
+**Unsubscribe** button at the top — that works the same way. Unsubscribed people
+are **left out of every blast automatically**; the count says how many were left
+out. They still get receipts, appointment emails and replies to their own
+requests. To see who unsubscribed, go to **Customers → Show → Unsubscribed from
+emails**. If one of them asks to be added back, they can sign up again on the
+website.
 
 If email isn't sending, see the Admin Guide's Resend section.
 

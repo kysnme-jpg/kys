@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { unsubscribedEmails } from "@/lib/unsubscribe";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -21,8 +22,10 @@ export async function GET(req: NextRequest) {
   const customers = await db.customer.findMany({
     where: { storeId },
     orderBy: { lastName: "asc" },
-    select: { id: true, firstName: true, lastName: true, email: true, phone: true, points: true, createdAt: true },
+    select: { id: true, firstName: true, lastName: true, email: true, phone: true, points: true, createdAt: true, source: true,
+      tagAssignments: { select: { tag: { select: { name: true } } } } },
   });
+  const unsub = await unsubscribedEmails(storeId);
 
   // Derived (read-only) sales stats per customer.
   const agg = await db.sale.groupBy({
@@ -34,10 +37,12 @@ export async function GET(req: NextRequest) {
   });
   const byId = new Map(agg.map((a: any) => [a.customerId, a]));
 
-  const enriched = customers.map((c) => {
+  const enriched = customers.map(({ tagAssignments, ...c }) => {
     const a: any = byId.get(c.id);
     return {
       ...c,
+      tags: tagAssignments.map((t) => t.tag.name).sort(),
+      unsubscribed: !!c.email && unsub.has(c.email.trim().toLowerCase()),
       visits: a?._count?.id ?? 0,
       lifetimeSpend: a?._sum?.total ?? 0,
       lastVisitAt: a?._max?.createdAt ?? null,

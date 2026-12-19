@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { DB_ROLE_TO_INTERNAL } from "@/lib/authz.permissions";
 import type { AudienceTarget } from "@/lib/posts";
 import { peopleWithTag } from "@/lib/tags";
+import { unsubscribedEmails } from "@/lib/unsubscribe";
 
 /**
  * Resolve an audience (§2 targeting) to a de-duplicated list of email
@@ -28,6 +29,8 @@ export async function resolveAudienceRecipients(storeId: string, target: Audienc
 export async function resolveAudienceDetail(storeId: string, target: AudienceTarget): Promise<{
   recipients: Recipient[];
   unusable: Recipient[];
+  /** People who clicked "Unsubscribe" — left out of every blast. */
+  unsubscribed: Recipient[];
   noEmail: { customers: number; consignors: number; staff: number };
 }> {
   const out = new Map<string, Recipient>();
@@ -86,5 +89,12 @@ export async function resolveAudienceDetail(storeId: string, target: AudienceTar
     }
   }
 
-  return { recipients: Array.from(out.values()), unusable, noEmail };
+  const unsub = await unsubscribedEmails(storeId);
+  const all = Array.from(out.values());
+  return {
+    recipients: all.filter((r) => !unsub.has(r.email.trim().toLowerCase())),
+    unusable,
+    unsubscribed: all.filter((r) => unsub.has(r.email.trim().toLowerCase())),
+    noEmail,
+  };
 }

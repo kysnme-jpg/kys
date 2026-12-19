@@ -142,3 +142,9 @@ no-photo option, and printing only ticked items.
 `30-consignor-duplicates.mjs` checks the Possible duplicate warning (same email, phone
 typed differently, or name; Add anyway), that an empty duplicate can be deleted even
 after its page was opened, and that a consignor with items can't be (with the reason).
+
+`31-unsubscribe.mjs` checks blast emails carry a signed Unsubscribe link, the public
+`/unsubscribe` page (confirm, done, tampered link), the one-click POST, that
+unsubscribed people are left out of the count and the send, that a website sign-up
+re-subscribes, and the Customers page **Show** filter (Website sign-up, Unsubscribed).
+Run with `EMAIL_DRY_RUN=1` and `APP_LOG=<app log>`; `AUTH_SECRET` must match the app's.

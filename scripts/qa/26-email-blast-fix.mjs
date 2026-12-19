@@ -81,7 +81,7 @@ const p = await ctx.newPage();
 await p.goto(`${BASE}/email`, { waitUntil: "networkidle" });
 await p.getByRole("button", { name: /All customers/ }).first().click();
 await p.getByText(/Email check:/).waitFor();
-check("Email check shows on the page", await p.getByText(/addresses? looks? wrong/).first().isVisible());
+check("Email check shows on the page", await p.getByText(/addresses? looks? wrong/).first().waitFor({ timeout: 10000 }).then(() => true, () => false));
 await p.getByText(/Email check:/).click();
 check("…the list with a suggestion and a Fix link", await p.getByText("did you mean", { exact: false }).first().isVisible() && await p.getByRole("link", { name: "Fix" }).first().isVisible());
 check("Recent blasts shows 'Some missed'", await p.getByText("Some missed").first().isVisible());

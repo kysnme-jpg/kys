@@ -18,6 +18,7 @@ export default function EmailComposerPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [logKey, setLogKey] = useState(0);
+  const [unsubCount, setUnsubCount] = useState(0);
   // "Send to the people who missed an earlier blast": leave out those who got it.
   const [exclude, setExclude] = useState<ExcludeMode | null>(null);
   // Optional flyer: a picture shown in the email, or a PDF linked from it.
@@ -52,7 +53,7 @@ export default function EmailComposerPage() {
         setAllowed(true);
         return r.ok ? r.json() : null;
       })
-      .then((d) => { if (d && typeof d.count === "number") setCount(d.count); })
+      .then((d) => { if (d && typeof d.count === "number") { setCount(d.count); setUnsubCount(d.unsubscribed || 0); } })
       .catch(() => {});
   }, [audience, exclude]);
 
@@ -123,6 +124,7 @@ export default function EmailComposerPage() {
             <span className="text-[14px] text-ink">
               {count === null ? "Counting recipients…" : <><b>{count}</b> {count === 1 ? "person" : "people"} will receive this</>}
               {count === 0 && <span className="text-[var(--muted)]"> — {exclude ? "everyone already got it." : "no one in this audience has an email on file."}</span>}
+              {unsubCount > 0 && <span className="text-[var(--muted)]"> · {unsubCount} unsubscribed {unsubCount === 1 ? "person is" : "people are"} left out</span>}
             </span>
           </div>
           {exclude && (

@@ -81,6 +81,7 @@ model Store {
   sipShopEvents       SipShopEvent[]
   emailLogs           EmailLog[]
   emailBlasts         EmailBlast[]
+  emailUnsubscribes   EmailUnsubscribe[]
   consignorMessages   ConsignorMessage[]
   rolePermissions     RolePermission[]
   posts               Post[]
@@ -726,6 +727,19 @@ model PostRsvp {
 
 // One email blast (More → Email blast) and what happened to each person, so the
 // page shows true numbers and can send it again to just the people who missed it.
+// People who clicked "Unsubscribe" in an email blast. Blasts skip these addresses
+// (receipts, confirmations and replies still go). Signing up again on the
+// website removes the entry.
+model EmailUnsubscribe {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  email     String // lower-case
+  createdAt DateTime @default(now())
+
+  @@unique([storeId, email])
+}
+
 model EmailBlast {
   id           String                @id @default(cuid())
   storeId      String

@@ -538,6 +538,19 @@ a daily or monthly limit is hit the blast stops and says so. Upgrade the plan in
 for blasts to all customers. For blasts sent before Dec 18, 2026, *Check who got it*
 reads Resend's sent-email list (`emails.list`, by subject and time).
 
+**Unsubscribe.** Each blast email is sent per person with a footer (why they got it,
+an Unsubscribe link, the store address) and the headers `List-Unsubscribe` and
+`List-Unsubscribe-Post: List-Unsubscribe=One-Click`, so Gmail/Yahoo/Apple Mail show
+their own Unsubscribe button (Gmail and Yahoo require this for bulk senders). The
+link goes to the public page `/unsubscribe`; one-click requests `POST
+/api/unsubscribe`. Each link is signed for one address with an HMAC of
+`AUTH_SECRET` (or `NEXTAUTH_SECRET`), so nobody can unsubscribe someone else —
+**changing that secret makes links in older emails invalid** (the page then asks
+them to call the store). Opt-outs are stored in `EmailUnsubscribe` (store + lower-case
+email) and every blast audience skips them; transactional email (receipts,
+appointments, replies) is not affected. Signing up again on the website removes the
+opt-out. Links use `NEXTAUTH_URL` as the site address. No new environment variables.
+
 Set `RESEND_API_KEY` and `EMAIL_FROM` (verified domain recommended). Powers
 contract links, payout notifications, welcome emails, and **appointment
 confirmations** (sent when a consignor books at `/book` or staff add a booking

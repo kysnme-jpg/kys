@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { claimNotifySlot } from "@/lib/messaging/external";
 import { sendStoreMessageNudge, sendConsignorMessageNudge, sendBroadcast } from "@/lib/email";
 import { resolveAudienceRecipients } from "@/lib/audience-recipients";
+import { unsubscribeUrl } from "@/lib/unsubscribe";
 import type { AudienceScope } from "@/lib/posts";
 import { logEmail } from "@/lib/email-log";
 import { getBaseUrl } from "@/lib/base-url";
@@ -91,8 +92,10 @@ export async function notifyNewPost(storeId: string, post: {
       scope: post.audienceScope as AudienceScope, role: post.audienceRole, tag: post.audienceTag,
     });
     if (recipients.length === 0) return;
-    const store = await db.store.findUnique({ where: { id: storeId }, select: { name: true } });
-    await sendBroadcast({ recipients, subject: post.title, message: post.body, storeName: store?.name || "Your store" });
+    const store = await db.store.findUnique({ where: { id: storeId }, select: { name: true, address: true } });
+    const base = getBaseUrl();
+    await sendBroadcast({ recipients, subject: post.title, message: post.body, storeName: store?.name || "Your store",
+      unsubscribe: { urlFor: (email: string) => unsubscribeUrl(base, storeId, email), storeAddress: store?.address } });
   } catch {
     // swallow
   }

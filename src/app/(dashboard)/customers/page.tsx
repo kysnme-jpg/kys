@@ -27,6 +27,7 @@ interface Customer {
   id: string; firstName: string; lastName: string;
   email?: string | null; phone?: string | null; points: number; createdAt: string;
   visits?: number; lifetimeSpend?: number; lastVisitAt?: string | null;
+  tags?: string[]; unsubscribed?: boolean;
 }
 interface Purchase { saleId: string; createdAt: string; total: number; items: { title: string; consignorName: string | null; price: number }[]; }
 interface Detail extends Customer { purchases?: Purchase[]; }
@@ -49,6 +50,8 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // Show: everyone, one tag (e.g. "Website sign-up"), or who unsubscribed from emails.
+  const [show, setShow] = useState("all");
   // ?q=… (e.g. from Email blast → Email check → Fix) pre-fills the search once
   // the page is in the browser (the server can't see the address bar).
   useEffect(() => {
@@ -99,11 +102,22 @@ export default function CustomersPage() {
   const phoneMatches = useMemo(() =>
     digits.length >= 2 ? customers.filter((c) => digitsOnly(c.phone).includes(digits)) : [], [customers, digits]);
 
+  const tagCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of customers) for (const t of c.tags || []) m.set(t, (m.get(t) || 0) + 1);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [customers]);
+  const unsubCount = useMemo(() => customers.filter((c) => c.unsubscribed).length, [customers]);
+  const shown = useMemo(() =>
+    show === "all" ? sorted
+      : show === "__unsub" ? sorted.filter((c) => c.unsubscribed)
+      : sorted.filter((c) => (c.tags || []).includes(show)), [sorted, show]);
+
   const nameMatches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return sorted.filter((c) => (`${c.firstName} ${c.lastName}`).toLowerCase().includes(q) || (c.email || "").toLowerCase().includes(q));
-  }, [sorted, search]);
+    return shown.filter((c) => (`${c.firstName} ${c.lastName}`).toLowerCase().includes(q) || (c.email || "").toLowerCase().includes(q));
+  }, [shown, search]);
 
   const recent = useMemo(() => {
     const withVisit = customers.filter((c) => c.lastVisitAt).sort((a, b) => (b.lastVisitAt! > a.lastVisitAt! ? 1 : -1));
@@ -168,6 +182,17 @@ export default function CustomersPage() {
             <button onClick={() => setPhoneSheet(true)} className="md:hidden h-[68px] px-5 rounded-full border-[1.5px] border-line bg-surface text-ink font-semibold inline-flex items-center gap-2"><Hash className="h-5 w-5" /></button>
             <Button variant={selectMode ? "dark" : "outline"} className="h-[68px] px-6" onClick={() => { setSelectMode((s) => !s); setSelected(new Set()); }}>Select</Button>
           </div>
+          {!loading && <div className="flex items-center gap-3 -mt-3 mb-6 flex-wrap">
+            <label className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink">Show
+              <select value={show} onChange={(e) => setShow(e.target.value)} aria-label="Show customers"
+                className="h-11 rounded-full border-[1.5px] border-line bg-surface px-4 text-[15px] text-ink focus:outline-none focus:border-accent">
+                <option value="all">All customers ({customers.length})</option>
+                {tagCounts.length > 0 && <optgroup label="Tag">{tagCounts.map(([t, n]) => <option key={t} value={t}>{t} ({n})</option>)}</optgroup>}
+                <optgroup label="Email"><option value="__unsub">Unsubscribed from emails ({unsubCount})</option></optgroup>
+              </select>
+            </label>
+            {show !== "all" && <button onClick={() => setShow("all")} className="text-[14px] font-semibold text-[var(--muted)] underline hover:text-ink">Show everyone</button>}
+          </div>}
 
           {loading ? (
             <p className="text-[var(--muted)] py-10">Loading…</p>
@@ -175,6 +200,12 @@ export default function CustomersPage() {
             <PhoneMatches matches={phoneMatches} digits={digits} onOpen={openDetail} onAdd={() => { setForm((f) => ({ ...f, phone: fmtPhone(digits) })); setCreateOpen(true); }} />
           ) : mode === "search" ? (
             <Grid items={nameMatches} selectMode={selectMode} selected={selected} onToggle={toggleSel} onOpen={openDetail} />
+          ) : show !== "all" ? (
+            <section>
+              <h2 className="font-serif text-[30px] text-ink mb-4">{show === "__unsub" ? "Unsubscribed from emails" : show} <span className="text-[20px] text-[var(--muted)]">· {shown.length}</span></h2>
+              {show === "__unsub" && <p className="text-[14px] text-[var(--muted)] -mt-2 mb-4">These people clicked Unsubscribe in an email blast. Blasts skip them automatically; receipts and replies still go.</p>}
+              <Grid items={shown} selectMode={selectMode} selected={selected} onToggle={toggleSel} onOpen={openDetail} />
+            </section>
           ) : (
             <>
               {recent.length > 0 && (
@@ -291,6 +322,7 @@ function Grid({ items, selectMode, selected, onToggle, onOpen }: { items: Custom
             <span className="min-w-0">
               <span className="block text-[17px] font-semibold text-ink truncate">{c.firstName} {c.lastName}</span>
               {secondary ? <span className="block text-[14px] font-medium text-[var(--muted)] truncate">{secondary}</span> : <Tag>No contact yet</Tag>}
+              {c.unsubscribed && <span className="block text-[12px] font-semibold text-amber-800">Unsubscribed from emails</span>}
             </span>
           </button>
         );

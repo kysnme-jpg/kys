@@ -6,6 +6,7 @@ import { validateAudience, describeAudience, type AudienceScope } from "@/lib/po
 import { sendBroadcast, sendBroadcastTest, type BroadcastFlyer } from "@/lib/email";
 import { getBaseUrl } from "@/lib/base-url";
 import { excludedEmails, topReasons } from "@/lib/email-blasts";
+import { unsubscribeUrl } from "@/lib/unsubscribe";
 
 export const runtime = "nodejs";
 
@@ -40,14 +41,16 @@ export async function POST(req: NextRequest) {
   const audErr = validateAudience(target);
   if (audErr) return NextResponse.json({ error: audErr }, { status: 400 });
 
-  const store = await db.store.findUnique({ where: { id: actor.storeId }, select: { name: true } });
+  const store = await db.store.findUnique({ where: { id: actor.storeId }, select: { name: true, address: true } });
   const storeName = store?.name || "Our Store";
+  const base = getBaseUrl(req);
+  const unsubscribe = { urlFor: (email: string) => unsubscribeUrl(base, actor.storeId, email), storeAddress: store?.address };
 
   // Test send → only to the logged-in staffer's own email.
   if (isTest) {
     const me = await db.user.findUnique({ where: { id: actor.userId }, select: { email: true } });
     if (!me?.email) return NextResponse.json({ error: "Your account has no email address to send a test to." }, { status: 400 });
-    const res = await sendBroadcastTest({ to: me.email, subject, message, storeName, flyer });
+    const res = await sendBroadcastTest({ to: me.email, subject, message, storeName, flyer, unsubscribe });
     if (!res.ok) return NextResponse.json({ error: res.error || "Test send failed." }, { status: 502 });
     return NextResponse.json({ test: true, to: me.email });
   }
@@ -60,7 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: exclude.size ? "Everyone in that audience already got it." : "That audience has no one with an email address." }, { status: 400 });
   }
 
-  const result = await sendBroadcast({ recipients, subject, message, storeName, flyer });
+  const result = await sendBroadcast({ recipients, subject, message, storeName, flyer, unsubscribe });
   if (result.skipped) {
     return NextResponse.json({ error: "Email isn't configured on the server (RESEND_API_KEY missing)." }, { status: 502 });
   }

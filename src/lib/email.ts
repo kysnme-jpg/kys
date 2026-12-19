@@ -35,8 +35,19 @@ function flyerHtml(flyer: BroadcastFlyer, subject: string): string {
     <p style="margin:8px 0 0;text-align:center;font-size:13px"><a href="${url}" style="color:#b4532a">View the flyer</a></p>`;
 }
 
-export function renderBroadcastHtml(subject: string, message: string, storeName: string, flyer?: BroadcastFlyer | null): string {
-  return baseHtml(subject || storeName, broadcastBody(message) + (flyer ? flyerHtml(flyer, subject) : ""), storeName);
+/** The bottom of every blast: why they got it, how to unsubscribe, and the store's address (required for marketing email). */
+export type BroadcastFooter = { unsubscribeUrl: string; storeAddress?: string | null };
+const UNSUB_PLACEHOLDER = "%%UNSUBSCRIBE_URL%%";
+
+function footerHtml(f: BroadcastFooter, storeName: string): string {
+  const url = f.unsubscribeUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return `<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#6b7280">
+    You're getting this email because you're a customer or member of ${escHtml(storeName)}.
+    <a href="${url}" style="color:#6b7280;text-decoration:underline">Unsubscribe</a>${f.storeAddress ? `<br>${escHtml(f.storeAddress)}` : ""}</p>`;
+}
+
+export function renderBroadcastHtml(subject: string, message: string, storeName: string, flyer?: BroadcastFlyer | null, footer?: BroadcastFooter | null): string {
+  return baseHtml(subject || storeName, broadcastBody(message) + (flyer ? flyerHtml(flyer, subject) : "") + (footer ? footerHtml(footer, storeName) : ""), storeName);
 }
 
 export type BroadcastOutcome = { email: string; name: string; status: "SENT" | "FAILED" | "INVALID"; reason?: string };
@@ -65,8 +76,20 @@ export async function sendBroadcast(opts: {
   message: string;
   storeName: string;
   flyer?: BroadcastFlyer | null;
+  /** Adds each person's own Unsubscribe link (and the one-click header mail apps use). */
+  unsubscribe?: { urlFor: (email: string) => string; storeAddress?: string | null } | null;
 }): Promise<{ sent: number; failed: number; invalid: number; skipped: boolean; outcomes: BroadcastOutcome[] }> {
-  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer);
+  const template = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer, opts.unsubscribe ? { unsubscribeUrl: UNSUB_PLACEHOLDER, storeAddress: opts.unsubscribe.storeAddress } : null);
+  const mail = (to: string) => {
+    if (!opts.unsubscribe) return { from: FROM, to, subject, html: template };
+    const url = opts.unsubscribe.urlFor(to);
+    return {
+      from: FROM, to, subject,
+      html: template.split(UNSUB_PLACEHOLDER).join(url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")),
+      // Mail apps' own "Unsubscribe" button posts straight to the API (one click).
+      headers: { "List-Unsubscribe": `<${url.replace("/unsubscribe?", "/api/unsubscribe?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    };
+  };
   const subject = opts.subject || opts.storeName;
   const outcomes: BroadcastOutcome[] = [];
   const valid: { email: string; name: string }[] = [];
@@ -88,7 +111,7 @@ export async function sendBroadcast(opts: {
   if (process.env.EMAIL_DRY_RUN === "1") {
     // QA: addresses ending in "@fail.test" are rejected by the pretend service.
     for (const v of valid) outcomes.push({ ...v, status: v.email.endsWith("@fail.test") ? "FAILED" : "SENT", ...(v.email.endsWith("@fail.test") ? { reason: "Rejected by the email service (test)" } : {}) });
-    console.log(`[email dry-run] broadcast to=${valid.length} invalid=${opts.recipients.length - valid.length} subject=${subject} flyer=${opts.flyer?.url ?? "none"}`);
+    console.log(`[email dry-run] broadcast to=${valid.length} invalid=${opts.recipients.length - valid.length} subject=${subject} flyer=${opts.flyer?.url ?? "none"}${valid[0] && opts.unsubscribe ? ` unsubscribe=${opts.unsubscribe.urlFor(valid[0].email)}` : ""}`);
     return { ...tally(), skipped: false, outcomes };
   }
   const r = getResend();
@@ -102,7 +125,7 @@ export async function sendBroadcast(opts: {
     let attempt = 0;
     for (;;) {
       try {
-        const res = await r.batch.send(chunk.map((v) => ({ from: FROM, to: v.email, subject, html })), { batchValidation: "permissive" });
+        const res = await r.batch.send(chunk.map((v) => mail(v.email)), { batchValidation: "permissive" });
         if (res.error) {
           if (res.error.name === "rate_limit_exceeded" && attempt < 4) { attempt++; await sleep(1500 * attempt); continue; }
           const quota = QUOTA_REASON[res.error.name];
@@ -157,8 +180,9 @@ export async function recipientsFromEmailService(subject: string, from: Date, to
 /** Send a single test copy of a broadcast to one address. Returns the outcome. */
 export async function sendBroadcastTest(opts: {
   to: string; subject: string; message: string; storeName: string; flyer?: BroadcastFlyer | null;
+  unsubscribe?: { urlFor: (email: string) => string; storeAddress?: string | null } | null;
 }): Promise<{ ok: boolean; error?: string }> {
-  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer);
+  const html = renderBroadcastHtml(opts.subject, opts.message, opts.storeName, opts.flyer, opts.unsubscribe ? { unsubscribeUrl: opts.unsubscribe.urlFor(opts.to), storeAddress: opts.unsubscribe.storeAddress } : null);
   if (process.env.EMAIL_DRY_RUN === "1") { console.log(`[email dry-run] broadcast test to=${opts.to} flyer=${opts.flyer?.url ?? "none"}`); return { ok: true }; }
   const r = getResend();
   if (!r) return { ok: false, error: "RESEND_API_KEY is not set on the server." };

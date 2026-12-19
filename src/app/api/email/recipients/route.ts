@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission, PERMISSIONS } from "@/lib/authz";
-import { resolveAudienceRecipients } from "@/lib/audience-recipients";
+import { resolveAudienceRecipients, resolveAudienceDetail } from "@/lib/audience-recipients";
 import { validateAudience, type AudienceScope } from "@/lib/posts";
 import { excludedEmails } from "@/lib/email-blasts";
 
@@ -16,9 +16,10 @@ export async function GET(req: NextRequest) {
   const err = validateAudience(target);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
 
-  const recipients = await resolveAudienceRecipients(g.actor.storeId, target);
+  const { recipients, unsubscribed } = await resolveAudienceDetail(g.actor.storeId, target);
   return NextResponse.json({
     count: recipients.length,
+    unsubscribed: unsubscribed.length,
     sample: recipients.slice(0, 5).map((r) => r.email),
   });
 }

@@ -17,7 +17,7 @@ import Link from "next/link";
 import {
   ArrowLeft, DollarSign, Package, Receipt, User, Phone, Mail, Plus, Pencil,
   TrendingUp, CheckCircle, Clock, Banknote, Printer, FileText, Camera, Send, KeyRound, Eye,
-  Search,
+  Search, Trash2,
 } from "lucide-react";
 
 interface ConsignorDetail {
@@ -564,6 +564,16 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
             for (const i of printable) { if (allSelected) next.delete(i.id); else next.add(i.id); }
             setTagSel(next);
           };
+          const deleteSelected = async () => {
+            if (!selected.length) return;
+            if (!confirm(`Delete ${selected.length} item${selected.length === 1 ? "" : "s"} from ${consignor.firstName} ${consignor.lastName}'s inventory?\n\nThis can't be undone. (Sold items are never deleted.)`)) return;
+            const res = await fetch("/api/items/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", ids: selected.map((i: any) => i.id) }) });
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(d.error || "Couldn't delete those items."); return; }
+            setTagSel(new Set());
+            load();
+            if (d.skipped) alert(`Deleted ${d.affected}. ${d.skipped} couldn't be deleted because they have a sale on record.`);
+          };
           const printSelected = () => {
             if (!selected.length) return;
             printKysTags(
@@ -608,6 +618,7 @@ export default function ConsignorDetailPage({ params }: { params: Promise<{ id: 
                 {selected.length > 0 && (
                   <>
                     <Button size="sm" onClick={printSelected} className="gap-1.5"><Printer className="h-4 w-4" /> Print {selected.length} selected tag{selected.length === 1 ? "" : "s"}</Button>
+                    <Button size="sm" variant="outline" onClick={deleteSelected} className="gap-1.5 text-[var(--danger-ink)] border-red-200 hover:bg-red-50"><Trash2 className="h-4 w-4" /> Delete {selected.length}</Button>
                     <button onClick={() => setTagSel(new Set())} className="text-sm font-medium text-[var(--muted)] hover:text-ink">Clear</button>
                   </>
                 )}

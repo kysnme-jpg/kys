@@ -135,3 +135,6 @@ starter wording on the page.
 (`?w=160`), the columns (photo, item/SKU, brand, style type, size, consignor, price,
 added), that it follows the search, grouping by style type with counts and value, the
 no-photo option, and printing only ticked items.
+
+`29-bulk-delete.mjs` checks deleting several items at once from a consignor's page
+(asks first; Cancel keeps them) and that sold items are never deleted.

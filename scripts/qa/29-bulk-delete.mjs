@@ -1,0 +1,42 @@
+// Consignor page → tick items → Delete N. Sold items are never deleted.
+import { Session, check, section, summary, short, BASE } from "./lib.mjs";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const state = JSON.parse(fs.readFileSync(new URL("./state.json", import.meta.url)));
+const o = new Session("o"); o.jar = new Map(state.ownerJar);
+
+section("API: bulk delete skips sold items");
+let r = await o.post("/api/consignors", { firstName: "Bulk", lastName: "Delete", splitPercent: 50 });
+const cid = r.json.id;
+const mk = async (title, price) => (await o.post("/api/items", { title, price, consignorId: cid, type: "CONSIGNED" })).json;
+const a = await mk("QADEL Blouse", 26), b = await mk("QADEL Jumper", 45), sold = await mk("QADEL Sold Dress", 100);
+await o.post("/api/sales", { items: [{ itemId: sold.id, price: 100 }], paymentMethod: "CASH" });
+r = await o.post("/api/items/bulk", { action: "delete", ids: [a.id, sold.id] });
+check("deletes the unsold one, skips the sold one", r.status === 200 && r.json.affected === 1 && r.json.skipped === 1, short(r));
+r = await o.get(`/api/consignors/${cid}`);
+check("sold item and its sale are kept", r.json.items.some((i) => i.id === sold.id) && !r.json.items.some((i) => i.id === a.id) && r.json.balance === 50, JSON.stringify(r.json.items.map((i) => i.title)));
+
+section("Consignor page");
+const c = await mk("QADEL Top", 25), d = await mk("QADEL Skirt", 30);
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+await ctx.addCookies([...o.jar.entries()].map(([name, value]) => ({ name, value, domain: new URL(BASE).hostname, path: "/" })));
+const p = await ctx.newPage();
+await p.goto(`${BASE}/consignors/${cid}`, { waitUntil: "networkidle" });
+await p.getByText(/^Select all \(3\)$/).click();
+check("Delete button appears with the count", await p.getByRole("button", { name: "Delete 3" }).isVisible());
+let asked = "";
+p.once("dialog", (dlg) => { asked = dlg.message(); dlg.dismiss(); });
+await p.getByRole("button", { name: "Delete 3" }).click();
+await p.waitForTimeout(500);
+check("asks first, and Cancel keeps everything", /Delete 3 items from Bulk Delete's inventory/.test(asked) && (await (await o.get(`/api/consignors/${cid}`)).json.items.length) === 4, asked);
+p.once("dialog", (dlg) => dlg.accept());
+await p.getByRole("button", { name: "Delete 3" }).click();
+await p.waitForTimeout(1500);
+r = await o.get(`/api/consignors/${cid}`);
+check("OK deletes the 3 ticked items; the sold one stays", r.json.items.length === 1 && r.json.items[0].id === sold.id, JSON.stringify(r.json.items.map((i) => i.title)));
+check("page updates", (await p.getByText(/QADEL (Jumper|Top|Skirt)/).count()) === 0);
+void c; void d; void b;
+await browser.close();
+summary();

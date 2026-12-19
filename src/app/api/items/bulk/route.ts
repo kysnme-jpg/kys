@@ -85,8 +85,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ affected: r.count });
     }
     if (action === "delete") {
-      const r = await db.item.deleteMany({ where });
-      return NextResponse.json({ affected: r.count });
+      // Sold items (and anything with a sale on record) stay — they're part of the
+      // sales, payout and tax history. Everything else selected is deleted.
+      const r = await db.item.deleteMany({ where: { ...where, status: { not: "SOLD" }, saleItems: { none: {} } } });
+      return NextResponse.json({ affected: r.count, skipped: ids.length - r.count });
     }
     if (action === "markdownPercent") {
       // Reduce price by N% for each selected item.

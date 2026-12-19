@@ -510,6 +510,11 @@ events (they run **7:00–10:00 PM**).
 - Edit an event to change the date/guests or set it **Completed** / **Cancelled**.
 
 ### Consignor detail page
+- **Delete several items at once:** on the Items tab, tick the items (or **Select all**,
+  e.g. after a search) and press **Delete N** next to *Print selected tags*. It asks
+  first and can't be undone. **Sold items are never deleted** — they're part of the
+  sales and payout records (to take an unsold item back to the consignor, set its
+  status to Returned instead).
 - **Payout tab — what they'd get:** shows **Balance owed now** (from items already
   sold), their share of **every item still in the store** at today's prices (less any
   charges still to come off, like dry cleaning), and the **Estimated total payout**

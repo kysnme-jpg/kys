@@ -112,10 +112,11 @@ export async function GET(req: NextRequest) {
   const payouts = await db.payout.findMany({
     where: { storeId },
     include: {
-      consignor: { select: { firstName: true, lastName: true } },
+      consignor: { select: { firstName: true, lastName: true, email: true } },
     },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    // Enough for the Payout history search and date filters.
+    take: 2000,
   });
 
   return NextResponse.json({ payouts });

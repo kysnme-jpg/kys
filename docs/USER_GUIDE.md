@@ -641,6 +641,19 @@ Pay your consignors. Open **Payouts** from the sidebar.
   or by marking it SOLD) credits the consignor automatically; use this button
   once after an import, or any time a sold item isn't reflected on a balance.
 - **Payout History** tab shows everything you've paid.
+- **Search and filters** (under the tabs):
+  - The **search box** finds a consignor by name, email or phone on **Pending
+    Balances**, and by name, email, **check number** or note on **Payout History**.
+  - **Pending Balances:** filter to **Payout requested**, **$25 / $50 / $100 or
+    more**, or **Under $25**, and **sort** by last name, first name, or balance
+    (high → low or low → high).
+  - **Payout History:** filter by **date** (this month, last month, last 90 days,
+    this year, last year), **method** (Check, Cash, Zelle, Cash App, ACH) and
+    **status**.
+  - While a search or filter is on, it shows **how many are shown and their
+    total**, and **Clear** resets everything. The select-all box ticks only the
+    people shown, and changing the search or a filter clears the ticks, so nobody
+    hidden gets paid by mistake.
 - You can **edit a past payout** (amount, method, destination, status, note) from
   the **Payouts** tab on a consignor's page — changing the amount automatically
   re-adjusts their balance and ledger.

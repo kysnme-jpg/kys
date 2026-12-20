@@ -148,3 +148,8 @@ after its page was opened, and that a consignor with items can't be (with the re
 unsubscribed people are left out of the count and the send, that a website sign-up
 re-subscribes, and the Customers page **Show** filter (Website sign-up, Unsubscribed).
 Run with `EMAIL_DRY_RUN=1` and `APP_LOG=<app log>`; `AUTH_SECRET` must match the app's.
+
+`32-payout-search.mjs` checks the Payouts page search and filters: name, phone and email
+search, balance filters and sort, select-all ticking only the people shown, ticks
+clearing when a filter changes, and Payout History search by check number with method
+and date filters.

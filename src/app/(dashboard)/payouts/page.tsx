@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { DollarSign, Users, CheckCircle, AlertCircle, Receipt, Banknote, Clock } from "lucide-react";
+import { DollarSign, Users, CheckCircle, AlertCircle, Receipt, Banknote, Clock, Search, X } from "lucide-react";
 
 interface ConsignorBalance {
   id: string;
   firstName: string;
   lastName: string;
   email?: string;
+  phone?: string | null;
   balance: number;
   splitPercent: number;
 }
@@ -28,8 +29,35 @@ interface Payout {
   createdAt: string;
   completedAt?: string;
   note?: string;
-  consignor: { firstName: string; lastName: string };
+  consignor: { firstName: string; lastName: string; email?: string | null };
 }
+
+const METHOD_LABEL: Record<string, string> = { CHECK: "Check", CASH: "Cash", ACH: "ACH", ZELLE: "Zelle", CASHAPP: "Cash App" };
+const STATUS_LABEL: Record<string, string> = { PENDING: "Pending", COMPLETED: "Completed", FAILED: "Failed" };
+
+// Search words must all match somewhere in the text (name, email, phone, check #…).
+function matches(q: string, ...fields: (string | null | undefined)[]) {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = fields.filter(Boolean).join(" ").toLowerCase();
+  const digits = text.replace(/\D/g, "");
+  return words.every((w) => text.includes(w) || (/^\d{3,}$/.test(w.replace(/\D/g, "")) && /^[\d()\-. ]+$/.test(w) && digits.includes(w.replace(/\D/g, ""))));
+}
+
+function inRange(iso: string, range: string) {
+  if (range === "all") return true;
+  const d = new Date(iso), now = new Date();
+  const start = (y: number, m: number) => new Date(y, m, 1).getTime();
+  const t = d.getTime();
+  if (range === "this-month") return t >= start(now.getFullYear(), now.getMonth());
+  if (range === "last-month") return t >= start(now.getFullYear(), now.getMonth() - 1) && t < start(now.getFullYear(), now.getMonth());
+  if (range === "90d") return t >= now.getTime() - 90 * 86400000;
+  if (range === "this-year") return t >= start(now.getFullYear(), 0);
+  if (range === "last-year") return t >= start(now.getFullYear() - 1, 0) && t < start(now.getFullYear(), 0);
+  return true;
+}
+
+const selectCls = "h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500";
 
 export default function PayoutsPage() {
   const [consignors, setConsignors] = useState<ConsignorBalance[]>([]);
@@ -39,6 +67,14 @@ export default function PayoutsPage() {
   const [singleConsignor, setSingleConsignor] = useState<ConsignorBalance | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"pending" | "history">("pending");
+
+  // Search & filters — one search box shared by both tabs.
+  const [query, setQuery] = useState("");
+  const [balanceFilter, setBalanceFilter] = useState("all");
+  const [sort, setSort] = useState("name");
+  const [methodFilter, setMethodFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all");
 
   // Payout form
   const [payoutMethod, setPayoutMethod] = useState<"CHECK" | "CASH" | "ACH" | "ZELLE" | "CASHAPP">("CHECK");
@@ -82,9 +118,41 @@ export default function PayoutsPage() {
   const selectedConsignors = consignors.filter((c) => selected.has(c.id));
   const selectedTotal = selectedConsignors.reduce((s, c) => s + c.balance, 0);
 
+  const shownConsignors = useMemo(() => {
+    const list = consignors.filter((c) => {
+      if (!matches(query, `${c.firstName} ${c.lastName}`, c.email, c.phone)) return false;
+      if (balanceFilter === "requested") return requestedIds.has(c.id);
+      if (balanceFilter === "under25") return c.balance < 25;
+      if (balanceFilter.startsWith("min")) return c.balance >= Number(balanceFilter.slice(3));
+      return true;
+    });
+    const name = (c: ConsignorBalance) => `${c.lastName} ${c.firstName}`.toLowerCase();
+    return list.sort((a, b) =>
+      sort === "high" ? b.balance - a.balance
+      : sort === "low" ? a.balance - b.balance
+      : sort === "first" ? `${a.firstName} ${a.lastName}`.toLowerCase().localeCompare(`${b.firstName} ${b.lastName}`.toLowerCase())
+      : name(a).localeCompare(name(b)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consignors, payouts, query, balanceFilter, sort]);
+  const shownOwed = shownConsignors.reduce((s, c) => s + c.balance, 0);
+
+  const shownPayouts = useMemo(() => payouts.filter((p) =>
+    matches(query, `${p.consignor.firstName} ${p.consignor.lastName}`, p.consignor.email, p.checkNumber, p.note)
+    && (methodFilter === "all" || p.method === methodFilter)
+    && (statusFilter === "all" || p.status === statusFilter)
+    && inRange(p.createdAt, dateFilter)), [payouts, query, methodFilter, statusFilter, dateFilter]);
+  const shownPaid = shownPayouts.filter((p) => p.status !== "FAILED").reduce((s, p) => s + p.amount, 0);
+
+  const pendingFiltered = !!query.trim() || balanceFilter !== "all";
+  const historyFiltered = !!query.trim() || methodFilter !== "all" || statusFilter !== "all" || dateFilter !== "all";
+  const clearFilters = () => { setQuery(""); setBalanceFilter("all"); setMethodFilter("all"); setStatusFilter("all"); setDateFilter("all"); setSelected(new Set()); };
+  // Changing the search/filter clears ticks, so nobody hidden gets paid by mistake.
+  const onFilter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setSelected(new Set()); };
+
+  const allShownSelected = shownConsignors.length > 0 && shownConsignors.every((c) => selected.has(c.id));
   const toggleAll = () => {
-    if (selected.size === consignors.length) setSelected(new Set());
-    else setSelected(new Set(consignors.map((c) => c.id)));
+    if (allShownSelected) setSelected(new Set());
+    else setSelected(new Set(shownConsignors.map((c) => c.id)));
   };
 
   const issueSinglePayout = async (consignorId: string, amount: number, method: string, checkNumber?: string) => {
@@ -171,7 +239,7 @@ export default function PayoutsPage() {
             <div>
               <p className="text-xs text-gray-500 uppercase font-medium">Payouts This Month</p>
               <p className="text-xl font-bold text-gray-900">
-                {payouts.filter((p) => new Date(p.createdAt).getMonth() === new Date().getMonth()).length}
+                {payouts.filter((p) => inRange(p.createdAt, "this-month")).length}
               </p>
             </div>
           </CardContent>
@@ -203,6 +271,68 @@ export default function PayoutsPage() {
         </button>
       </div>
 
+      {/* Search & filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[240px] max-w-[420px]">
+          <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onFilter(setQuery)(e.target.value)}
+            placeholder={tab === "pending" ? "Search name, email or phone" : "Search name, email, check # or note"}
+            aria-label="Search payouts"
+            className="h-10 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        {tab === "pending" ? (
+          <>
+            <select aria-label="Filter balances" value={balanceFilter} onChange={(e) => onFilter(setBalanceFilter)(e.target.value)} className={selectCls}>
+              <option value="all">All balances</option>
+              <option value="requested">Payout requested ({consignors.filter((c) => requestedIds.has(c.id)).length})</option>
+              <option value="min25">$25 or more</option>
+              <option value="min50">$50 or more</option>
+              <option value="min100">$100 or more</option>
+              <option value="under25">Under $25</option>
+            </select>
+            <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className={selectCls}>
+              <option value="name">Sort: Last name A–Z</option>
+              <option value="first">Sort: First name A–Z</option>
+              <option value="high">Sort: Balance high → low</option>
+              <option value="low">Sort: Balance low → high</option>
+            </select>
+          </>
+        ) : (
+          <>
+            <select aria-label="Filter by date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className={selectCls}>
+              <option value="all">Any date</option>
+              <option value="this-month">This month</option>
+              <option value="last-month">Last month</option>
+              <option value="90d">Last 90 days</option>
+              <option value="this-year">This year</option>
+              <option value="last-year">Last year</option>
+            </select>
+            <select aria-label="Filter by method" value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className={selectCls}>
+              <option value="all">All methods</option>
+              {Object.entries(METHOD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectCls}>
+              <option value="all">All statuses</option>
+              {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </>
+        )}
+        {(tab === "pending" ? pendingFiltered : historyFiltered) && (
+          <button onClick={clearFilters} className="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900 px-2 py-1">
+            <X className="h-4 w-4" /> Clear
+          </button>
+        )}
+        <p className="text-sm text-gray-500 ml-auto" aria-live="polite">
+          {tab === "pending"
+            ? pendingFiltered ? `Showing ${shownConsignors.length} of ${consignors.length} · ${formatCurrency(shownOwed)} owed` : null
+            : historyFiltered ? `Showing ${shownPayouts.length} of ${payouts.length} payouts · ${formatCurrency(shownPaid)} paid` : null}
+        </p>
+      </div>
+
       {tab === "pending" && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           {loading ? (
@@ -220,8 +350,9 @@ export default function PayoutsPage() {
                   <th className="p-4 w-10">
                     <input
                       type="checkbox"
-                      checked={selected.size === consignors.length}
+                      checked={allShownSelected}
                       onChange={toggleAll}
+                      aria-label={pendingFiltered ? "Select all shown" : "Select all"}
                       className="h-4 w-4 rounded border-gray-300 text-indigo-600"
                     />
                   </th>
@@ -232,7 +363,10 @@ export default function PayoutsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {consignors.map((c) => (
+                {shownConsignors.length === 0 && (
+                  <tr><td colSpan={5} className="p-8 text-center text-gray-500">No one matches. <button onClick={clearFilters} className="text-indigo-600 font-medium hover:underline">Clear search &amp; filters</button></td></tr>
+                )}
+                {shownConsignors.map((c) => (
                   <tr key={c.id} className={`hover:bg-gray-50 ${selected.has(c.id) ? "bg-indigo-50" : ""}`}>
                     <td className="p-4">
                       <input
@@ -294,7 +428,10 @@ export default function PayoutsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {payouts.map((p) => {
+                {shownPayouts.length === 0 && (
+                  <tr><td colSpan={5} className="p-8 text-center text-gray-500">No payouts match. <button onClick={clearFilters} className="text-indigo-600 font-medium hover:underline">Clear search &amp; filters</button></td></tr>
+                )}
+                {shownPayouts.map((p) => {
                   const Icon = methodIcon[p.method as keyof typeof methodIcon] || Receipt;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50">
@@ -305,7 +442,7 @@ export default function PayoutsPage() {
                       <td className="p-4">
                         <div className="flex items-center gap-1.5 text-gray-600">
                           <Icon className="h-4 w-4 text-gray-400" />
-                          {p.method}{p.checkNumber && ` #${p.checkNumber}`}
+                          {METHOD_LABEL[p.method] || p.method}{p.checkNumber && ` #${p.checkNumber}`}
                         </div>
                       </td>
                       <td className="p-4">

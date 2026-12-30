@@ -30,7 +30,7 @@ const h2 = "font-serif text-[24px] text-ink";
 const hint = "text-[14px] text-[var(--muted)]";
 
 /** One photo slot: shows the current photo with Replace / Remove, or an upload button. */
-function PhotoSlot({ label, help, value, onChange, aspect = "4 / 3", flip }: { label: string; help?: string; value: string; onChange: (url: string) => void; aspect?: string; flip?: boolean }) {
+function PhotoSlot({ label, help, value, onChange, aspect = "4 / 3", flip, whole }: { label: string; help?: string; value: string; onChange: (url: string) => void; aspect?: string; flip?: boolean; whole?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -47,7 +47,14 @@ function PhotoSlot({ label, help, value, onChange, aspect = "4 / 3", flip }: { l
       {help && <p className={hint}>{help}</p>}
       <div className="relative rounded-2xl overflow-hidden border-[1.5px] border-dashed border-line bg-chip" style={{ aspectRatio: aspect }}>
         {value ? (
-          <img src={value} alt="" className="absolute inset-0 w-full h-full object-cover" style={flip ? { transform: "scaleX(-1)" } : undefined} />
+          whole ? (
+            <>
+              <span aria-hidden="true" className="absolute -inset-6 bg-cover bg-center" style={{ backgroundImage: `url("${value}")`, filter: "blur(18px) brightness(.75)" }} />
+              <img src={value} alt="" className="absolute inset-0 w-full h-full object-contain object-top" />
+            </>
+          ) : (
+            <img src={value} alt="" className="absolute inset-0 w-full h-full object-cover" style={flip ? { transform: "scaleX(-1)" } : undefined} />
+          )
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--muted)] hover:text-ink">
             <ImagePlus className="h-8 w-8" /><span className="text-[14px] font-semibold">{busy ? "Uploading…" : "Upload a photo"}</span>
@@ -170,11 +177,20 @@ export default function WebsitePage() {
           </section>
           <section className={card}>
             <h2 className={h2}>Shop tiles</h2>
-            <p className={`${hint} mt-1 mb-4`}>The three “Shop the boutique” tiles on the home page (tall, portrait photos look best).</p>
+            <p className={`${hint} mt-1 mb-4`}>The three “Shop the boutique” tiles on the home page (tall, portrait photos look best). <b>Show the whole photo</b> keeps heads and feet in view; untick it to fill the tile edge to edge (the top and bottom may be cut off).</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(["women", "men", "accessories"] as const).map((k) => (
-                <PhotoSlot key={k} label={k === "accessories" ? "Shoes & Accessories" : k === "women" ? "Women" : "Men"} aspect="4 / 5" value={c.categoryPhotos[k]}
-                  onChange={(u) => update({ categoryPhotos: { ...c.categoryPhotos, [k]: u } })} />
+                <div key={k} className="flex flex-col gap-2">
+                  <PhotoSlot label={k === "accessories" ? "Shoes & Accessories" : k === "women" ? "Women" : "Men"} aspect="4 / 5" value={c.categoryPhotos[k]} whole={c.categoryFit[k]}
+                    onChange={(u) => update({ categoryPhotos: { ...c.categoryPhotos, [k]: u } })} />
+                  {c.categoryPhotos[k] && (
+                    <label className="flex items-center gap-2 text-[15px] text-ink cursor-pointer min-h-11">
+                      <input type="checkbox" className="h-5 w-5" checked={c.categoryFit[k]} aria-label={`Show the whole ${k} photo`}
+                        onChange={(e) => update({ categoryFit: { ...c.categoryFit, [k]: e.target.checked } })} />
+                      Show the whole photo
+                    </label>
+                  )}
+                </div>
               ))}
             </div>
           </section>

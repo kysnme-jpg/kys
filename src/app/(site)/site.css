@@ -173,6 +173,9 @@
 .cc-site a.cc-tile { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; color: #fff; text-decoration: none; background: var(--cc-plum-2); }
 .cc-tile > img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .cc-tile:hover > img { transform: scale(1.04); }
+.cc-tile-whole > img { position: relative; object-fit: contain; object-position: center top; }
+.cc-tile-whole:hover > img { transform: scale(1.02); }
+.cc-tile-blur { position: absolute; inset: -24px; background-size: cover; background-position: center; filter: blur(22px) brightness(.75) saturate(1.1); }
 .cc-tile-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px; background: linear-gradient(0deg, rgba(58,29,62,.85), rgba(58,29,62,0)); }
 .cc-tile-name { display: block; font-family: var(--font-cormorant), Georgia, serif; font-size: 34px; font-weight: 600; }
 .cc-tile-sub { display: block; font-size: 13px; letter-spacing: 0.08em; margin-top: 4px; color: #f8e9f1; }

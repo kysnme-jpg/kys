@@ -26,6 +26,8 @@ export type SiteContent = {
   aboutPhotoFlip: boolean;
   givingBackPhoto: string;
   categoryPhotos: { women: string; men: string; accessories: string };
+  /** Shop tiles: show the whole photo (true) or fill the tile and crop the edges (false). */
+  categoryFit: { women: boolean; men: boolean; accessories: boolean };
   popup: { enabled: boolean; photo: string; headline: string; offer: string };
   hours: HoursLine[];
   /** Parking / getting-here note on the Contact page (e.g. "Free street parking on Harford Road"). */
@@ -71,6 +73,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   aboutPhotoFlip: false,
   givingBackPhoto: "",
   categoryPhotos: { women: "", men: "", accessories: "" },
+  categoryFit: { women: true, men: true, accessories: true },
   popup: {
     enabled: true,
     photo: "",
@@ -180,6 +183,8 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
         .slice(0, 40)
     : d.events;
   const cp = obj(r.categoryPhotos);
+  const cf = obj(r.categoryFit);
+  const fit = (k: "women" | "men" | "accessories") => (typeof cf[k] === "boolean" ? cf[k] : d.categoryFit[k]);
   const pop = obj(r.popup);
   const g = obj(r.google);
   const so = obj(r.social);
@@ -197,6 +202,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
       men: safeMediaUrl(cp.men),
       accessories: safeMediaUrl(cp.accessories),
     },
+    categoryFit: { women: fit("women"), men: fit("men"), accessories: fit("accessories") },
     popup: {
       enabled: typeof pop.enabled === "boolean" ? pop.enabled : d.popup.enabled,
       photo: safeMediaUrl(pop.photo),

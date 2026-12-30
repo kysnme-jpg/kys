@@ -162,3 +162,7 @@ folder, and non-quarter turns.
 `34-photo-replace.mjs` checks the ✎ Replace button on item photos: the new picture takes
 the old one's spot, nothing changes until Save, the item and SKU stay the same, and it
 works at the 10-photo limit.
+
+`35-tile-fit.mjs` checks the home page shop tiles' **Show the whole photo** option: on by
+default (a tall photo's top stays in view, blurred fill beside it), off fills the tile,
+and the Website manager checkbox saves it.

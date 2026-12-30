@@ -816,6 +816,10 @@ Owners and managers edit everything here; changes go live when you click
   for the About page (tick **Flip photo** for a selfie so writing reads the right
   way), a **giving back** photo, and the sign-up pop-up photo. Click **Replace** or
   **Remove** to change one.
+  Each shop tile has **Show the whole photo** (on by default): the full picture shows,
+  head to toe, with a soft blurred copy filling the space beside it. Untick it to
+  fill the tile edge to edge instead (the top and bottom of a tall photo may be cut
+  off). The preview above the box shows how it will look.
 - **Home page:** the **scrolling sales banner** messages, the **style quotes** that
   fade in and out over the home photo (with who said them), optional **background
   music** (an MP3 you're allowed to play for your business — visitors press

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Upload, X, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Star, RotateCcw, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PhotoUploadProps {
@@ -71,6 +71,24 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
   };
   const [dragFrom, setDragFrom] = useState<number | null>(null);
 
+  // Rotate a sideways photo. The server saves a turned copy with a new address,
+  // which replaces this one in the list (click Save to keep it).
+  const [rotating, setRotating] = useState<string | null>(null);
+  const rotate = async (url: string, degrees: 90 | -90) => {
+    setRotating(url);
+    setError("");
+    try {
+      const res = await fetch("/api/upload/rotate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, degrees }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) { setError(data.error || "Couldn't rotate the photo"); return; }
+      onChange(value.map((u) => (u === url ? data.url : u)));
+    } catch {
+      setError("Couldn't rotate the photo — check the connection and try again.");
+    } finally {
+      setRotating(null);
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Drop zone */}
@@ -111,7 +129,12 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {/* Photo grid */}
-      {value.length > 1 && <p className="text-xs text-gray-500">The first photo is the <b>main</b> one. Use the arrows or ★ (or drag) to change the order.</p>}
+      {value.length > 0 && (
+        <p className="text-xs text-gray-500">
+          {value.length > 1 && <>The first photo is the <b>main</b> one. Use the arrows or ★ (or drag) to change the order. </>}
+          Sideways photo? Use <RotateCcw className="inline h-3 w-3 -mt-0.5" /> or <RotateCw className="inline h-3 w-3 -mt-0.5" /> on it, then save.
+        </p>
+      )}
       {value.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {value.map((url, i) => (
@@ -133,6 +156,23 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
                 {i === 0 && (
                   <div className="absolute bottom-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
                     Main
+                  </div>
+                )}
+                <div className="absolute top-1 left-1 flex gap-1">
+                  <button type="button" onClick={() => rotate(url, -90)} disabled={rotating !== null}
+                    aria-label={`Rotate photo ${i + 1} left`} title="Rotate left"
+                    className="h-8 w-8 grid place-items-center rounded-full bg-white/90 text-gray-700 shadow border border-gray-200 hover:bg-white disabled:opacity-50">
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => rotate(url, 90)} disabled={rotating !== null}
+                    aria-label={`Rotate photo ${i + 1} right`} title="Rotate right"
+                    className="h-8 w-8 grid place-items-center rounded-full bg-white/90 text-gray-700 shadow border border-gray-200 hover:bg-white disabled:opacity-50">
+                    <RotateCw className="h-4 w-4" />
+                  </button>
+                </div>
+                {rotating === url && (
+                  <div className="absolute inset-0 grid place-items-center rounded-lg bg-white/60">
+                    <Loader2 className="h-6 w-6 text-gray-600 animate-spin" />
                   </div>
                 )}
                 <button

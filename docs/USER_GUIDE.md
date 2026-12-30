@@ -147,6 +147,10 @@ checks or edits at the counter.
    computer you can also drag a photo onto another spot. Click **Save Item** to keep
    the new order. Example: to move the main photo to the end, click its **›** until
    it's last.
+   **Rotate a sideways photo:** the two round buttons at the top-left of each photo
+   turn it a quarter turn **left** (↺) or **right** (↻); press again to keep turning.
+   Then click **Save Item** — the website and tags show the turned photo from then
+   on. Works on **Add Item** and **Edit Item** (open the item from Inventory → Edit).
 5. **Custom SKU (optional):** type your own SKU (e.g. `CC-DRESS-001`) or leave
    it blank to auto-generate.
 6. **Barcode:** scan a barcode into this field (or leave blank to use the SKU).

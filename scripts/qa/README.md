@@ -153,3 +153,8 @@ Run with `EMAIL_DRY_RUN=1` and `APP_LOG=<app log>`; `AUTH_SECRET` must match the
 search, balance filters and sort, select-all ticking only the people shown, ticks
 clearing when a filter changes, and Payout History search by check number with method
 and date filters.
+
+`33-photo-rotate.mjs` checks the rotate left/right buttons on item photos: the turned
+copy replaces the photo (JPEG and PNG), nothing changes until Save, phone rotation info
+is respected, and the rotate API refuses other stores' photos, paths outside the photo
+folder, and non-quarter turns.

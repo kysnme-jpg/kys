@@ -18,6 +18,8 @@ const stjohn = (await mk("QA Knit Suit", "St. John", 300)).json;
 const titled = (await mk("QA Gucci Horsebit Loafers", null, 250)).json;  // brand box empty, brand in the title
 const spade = (await mk("QA Polka Dot Tote", "Kate Spade New York", 120)).json;
 const plain = (await mk("QA Cotton Tee", "Old Navy", 12)).json;
+const coach = (await mk("QA Coach Tabby Bag", "Coach", 350)).json;       // not on the designer list, but $300+
+const coachLow = (await mk("QA Coach Wristlet", "Coach", 45)).json;
 check("items made", [chanel, stjohn, titled, spade, plain].every((i) => i?.id), JSON.stringify(spade).slice(0, 120));
 
 const shopText = async (qs) => (await (await fetch(`${BASE}/shop${qs}`)).text());
@@ -27,16 +29,20 @@ let html = await shopText("?collection=luxury");
 check("Luxury page has the heading", /<h1[^>]*>Luxury<\/h1>/.test(html));
 check("shows designer items (brand box, any capitals)", html.includes(`QA Boucle Jacket ${tag}`) && html.includes(`QA Knit Suit ${tag}`));
 check("shows an item whose brand is only in the title", html.includes(`QA Gucci Horsebit Loafers ${tag}`));
-check("leaves out non-luxury brands", !html.includes(`QA Polka Dot Tote ${tag}`) && !html.includes(`QA Cotton Tee ${tag}`));
+check("leaves out non-luxury brands under $300", !html.includes(`QA Polka Dot Tote ${tag}`) && !html.includes(`QA Cotton Tee ${tag}`) && !html.includes(`QA Coach Wristlet ${tag}`));
+check("includes any item priced $300 or more (a $350 Coach bag)", html.includes(`QA Coach Tabby Bag ${tag}`));
 html = await shopText(`?collection=luxury&q=${encodeURIComponent("Knit Suit " + tag)}`);
 check("search works inside Luxury", html.includes(`QA Knit Suit ${tag}`) && !html.includes(`QA Boucle Jacket ${tag}`));
 
 let content = (await o.get("/api/site/content")).json.content;
-check("default brand list includes Chanel and St. John", content.luxuryBrands.includes("Chanel") && content.luxuryBrands.includes("St. John"));
+check("default brand list includes Chanel and St. John; price rule $300", content.luxuryBrands.includes("Chanel") && content.luxuryBrands.includes("St. John") && content.luxuryMinPrice === 300);
 r = await o.put("/api/site/content", { content: { ...content, luxuryBrands: [...content.luxuryBrands, "Kate Spade"] } });
 check("owner can add a brand", r.status === 200, short(r));
 html = await shopText("?collection=luxury");
 check("…and its items show up under Luxury", html.includes(`QA Polka Dot Tote ${tag}`));
+await o.put("/api/site/content", { content: { ...content, luxuryMinPrice: 0 } });
+html = await shopText("?collection=luxury");
+check("price rule off: the $350 Coach bag drops out", !html.includes(`QA Coach Tabby Bag ${tag}`) && html.includes(`QA Boucle Jacket ${tag}`));
 await o.put("/api/site/content", { content: { ...content } });
 
 const browser = await chromium.launch();

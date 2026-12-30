@@ -22,8 +22,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   const departments = await getShopDepartments(store.id);
   const sort = (SORTS.find(([k]) => k === sp.sort)?.[0] ?? "newest") as ShopFilter["sort"];
-  const luxuryBrands = sp.collection === "luxury" ? (await getSiteContent(store.id)).luxuryBrands : undefined;
-  const filter: ShopFilter = { dept: sp.dept, cat: sp.cat, collection: sp.collection, luxuryBrands, size: sp.size, sg: sp.sg, q: sp.q, sort, page: Number(sp.page) || 1 };
+  const lux = sp.collection === "luxury" ? await getSiteContent(store.id) : null;
+  const filter: ShopFilter = { dept: sp.dept, cat: sp.cat, collection: sp.collection, luxuryBrands: lux?.luxuryBrands, luxuryMinPrice: lux?.luxuryMinPrice, size: sp.size, sg: sp.sg, q: sp.q, sort, page: Number(sp.page) || 1 };
   const [{ scope, total, page, items, sizes }, counts] = await Promise.all([shopItems(store.id, departments, filter), categoryCounts(store.id)]);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 

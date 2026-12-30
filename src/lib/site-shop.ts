@@ -37,6 +37,8 @@ export type ShopFilter = {
   dept?: string; cat?: string; collection?: string; size?: string; sg?: string; q?: string;
   /** For collection=luxury: the designer names (Website → Shop settings). */
   luxuryBrands?: string[];
+  /** For collection=luxury: also any item at or above this price (0 = off). */
+  luxuryMinPrice?: number;
   sort?: "newest" | "price-asc" | "price-desc" | "savings"; page?: number;
 };
 
@@ -60,14 +62,18 @@ export function categoryScope(departments: ShopDepartment[], f: ShopFilter): { i
   return { ids: null, label: "New arrivals" };
 }
 
-/** Items whose brand — or title, when the brand box was left empty — names a luxury designer. */
-export function luxuryWhere(brands: string[]) {
+/**
+ * Luxury: items whose brand (or title) names a designer on the list, plus any
+ * item priced at or above minPrice — e.g. a $350 Coach bag.
+ */
+export function luxuryWhere(brands: string[], minPrice = 0) {
   const names = [...new Set(brands.map((b) => b.trim()).filter(Boolean))];
-  if (!names.length) return { id: { in: [] as string[] } };
-  return { OR: names.flatMap((b) => [
+  const or: object[] = names.flatMap((b) => [
     { brand: { contains: b, mode: "insensitive" as const } },
     { title: { contains: b, mode: "insensitive" as const } },
-  ]) };
+  ]);
+  if (minPrice > 0) or.push({ price: { gte: minPrice } });
+  return or.length ? { OR: or } : { id: { in: [] as string[] } };
 }
 
 export async function shopItems(storeId: string, departments: ShopDepartment[], f: ShopFilter) {
@@ -79,7 +85,7 @@ export async function shopItems(storeId: string, departments: ShopDepartment[], 
     { brand: { contains: q, mode: "insensitive" as const } },
     { description: { contains: q, mode: "insensitive" as const } },
   ] });
-  if (f.collection === "luxury") and.push(luxuryWhere(f.luxuryBrands || []));
+  if (f.collection === "luxury") and.push(luxuryWhere(f.luxuryBrands || [], f.luxuryMinPrice || 0));
   const base = {
     storeId,
     status: "ACTIVE" as const,

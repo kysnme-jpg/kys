@@ -235,11 +235,19 @@ export default function WebsitePage() {
       {tab === "shop" && (
         <div className="flex flex-col gap-5">
           <section className={card}>
-            <h2 className={h2}>Luxury brands</h2>
+            <h2 className={h2}>Luxury</h2>
             <p className={`${hint} mt-1 mb-3`}>
-              <b>Shop → Luxury</b> shows every item on the website whose <b>brand</b> (or title) has one of these names. One designer per line.
-              Add a brand and its items show up there right away; remove one to take them out.
+              <b>Shop → Luxury</b> shows every item on the website that is <b>priced at or above the amount below</b> (any brand — e.g. a $350 Coach bag),
+              plus every item whose <b>brand</b> (or title) is on the designer list, at any price.
             </p>
+            <label className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink mb-4">
+              Any item priced at least $
+              <Input type="number" min={0} step={1} aria-label="Luxury minimum price" className="w-28"
+                value={c.luxuryMinPrice ? String(c.luxuryMinPrice) : ""} placeholder="off"
+                onChange={(e) => update({ luxuryMinPrice: Math.max(0, Math.round(Number(e.target.value) || 0)) })} />
+              <span className="font-normal text-[var(--muted)] text-[14px]">(leave blank to use only the designer list)</span>
+            </label>
+            <p className="text-[15px] font-semibold text-ink mb-2">Designer list — one per line</p>
             <LuxuryBrands value={c.luxuryBrands} onChange={(v) => update({ luxuryBrands: v })} />
             <a href="/shop?collection=luxury" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[14px] font-semibold text-accent underline">See the Luxury page ↗</a>
           </section>

@@ -30,6 +30,8 @@ export type SiteContent = {
   categoryFit: { women: boolean; men: boolean; accessories: boolean };
   /** Shop → Luxury: items whose brand (or title) names one of these designers. */
   luxuryBrands: string[];
+  /** …plus any item priced at least this much, whatever the brand (0 = off). */
+  luxuryMinPrice: number;
   popup: { enabled: boolean; photo: string; headline: string; offer: string };
   hours: HoursLine[];
   /** Parking / getting-here note on the Contact page (e.g. "Free street parking on Harford Road"). */
@@ -87,6 +89,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   categoryPhotos: { women: "", men: "", accessories: "" },
   categoryFit: { women: true, men: true, accessories: true },
   luxuryBrands: DEFAULT_LUXURY_BRANDS,
+  luxuryMinPrice: 300,
   popup: {
     enabled: true,
     photo: "",
@@ -217,6 +220,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
     },
     categoryFit: { women: fit("women"), men: fit("men"), accessories: fit("accessories") },
     luxuryBrands: strList(r.luxuryBrands, 150, 60) ?? d.luxuryBrands,
+    luxuryMinPrice: typeof r.luxuryMinPrice === "number" && Number.isFinite(r.luxuryMinPrice) ? Math.max(0, Math.min(100000, Math.round(r.luxuryMinPrice))) : d.luxuryMinPrice,
     popup: {
       enabled: typeof pop.enabled === "boolean" ? pop.enabled : d.popup.enabled,
       photo: safeMediaUrl(pop.photo),

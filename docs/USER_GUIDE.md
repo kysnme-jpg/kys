@@ -796,11 +796,16 @@ added back any time. To **move an item to a different section**, tick it and use
   Suits* — so it appears in the right section of the shop. *Women's Accessories*,
   *Women's Fine Jewelry*, *Women's Shoes & Boots* and *Men's Shoes & Accessories*
   also make up the **Shoes & Accessories** section.
-- **Luxury** (Shop → Luxury) fills itself: any item on the website whose **brand**
-  — or title, if the brand box is empty — names a designer on your **luxury brands**
-  list (Chanel, Louis Vuitton, Gucci, St. John, Hermès and so on). Fill in the
-  **Brand** box so items land there. To change the list: **Website → Shop → Luxury
-  brands**, one designer per line, then **Save changes**.
+- **Luxury** (Shop → Luxury) fills itself with two kinds of items on the website:
+  - any item priced **$300 or more**, whatever the brand — so a $350 Coach or Kate
+    Spade bag is there, but a $45 Coach wristlet isn't;
+  - any item whose **brand** — or title, if the brand box is empty — names a designer
+    on your **luxury brands** list (Chanel, Louis Vuitton, Gucci, St. John, Hermès and
+    so on), at any price.
+
+  Fill in the **Brand** box so designer items land there. To change the $300 amount
+  (blank turns it off) or the designer list (one per line): **Website → Shop →
+  Luxury**, then **Save changes**.
 - **Retail price — “was” (optional):** the original retail price. The website
   shows it crossed out next to your price, with a badge like *“78% off retail”*.
   The AI fills it in when it knows the item's retail price (more often with

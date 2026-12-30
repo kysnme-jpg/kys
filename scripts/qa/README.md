@@ -166,3 +166,8 @@ works at the 10-photo limit.
 `35-tile-fit.mjs` checks the home page shop tiles' **Show the whole photo** option: on by
 default (a tall photo's top stays in view, blurred fill beside it), off fills the tile,
 and the Website manager checkbox saves it.
+
+`36-luxury-home-signup.mjs` checks Shop → Luxury (designer list, brand box or title,
+editable list, menu/footer/side-panel links), that the home page has no New arrivals
+grid and shows Shop the boutique right after the intro, and that website sign-up
+requires first name, last name, email and a valid phone.

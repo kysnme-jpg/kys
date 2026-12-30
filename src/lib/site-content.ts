@@ -28,6 +28,8 @@ export type SiteContent = {
   categoryPhotos: { women: string; men: string; accessories: string };
   /** Shop tiles: show the whole photo (true) or fill the tile and crop the edges (false). */
   categoryFit: { women: boolean; men: boolean; accessories: boolean };
+  /** Shop → Luxury: items whose brand (or title) names one of these designers. */
+  luxuryBrands: string[];
   popup: { enabled: boolean; photo: string; headline: string; offer: string };
   hours: HoursLine[];
   /** Parking / getting-here note on the Contact page (e.g. "Free street parking on Harford Road"). */
@@ -54,6 +56,16 @@ export type SiteContent = {
   googlePlaceId: string;
 };
 
+/** Designer names that make an item show under Shop → Luxury (editable on the Website page). */
+export const DEFAULT_LUXURY_BRANDS = [
+  "Alexander McQueen", "Armani", "Balenciaga", "Balmain", "Bottega Veneta", "Brunello Cucinelli", "Burberry", "Carolina Herrera",
+  "Cartier", "Celine", "Chanel", "Chloé", "Chloe", "Christian Louboutin", "Louboutin", "David Yurman", "Dior", "Dolce & Gabbana",
+  "Emilio Pucci", "Ermenegildo Zegna", "Zegna", "Escada", "Fendi", "Ferragamo", "Givenchy", "Goyard", "Gucci", "Hermès", "Hermes",
+  "Jimmy Choo", "Judith Leiber", "Lanvin", "Loro Piana", "Louis Vuitton", "Manolo Blahnik", "Max Mara", "Missoni", "Miu Miu",
+  "Moschino", "Oscar de la Renta", "Prada", "Roberto Cavalli", "Saint Laurent", "St. John", "St John", "Stella McCartney",
+  "Tiffany", "Tom Ford", "Valentino", "Versace",
+];
+
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   heroPhotos: [],
   ticker: [
@@ -74,6 +86,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   givingBackPhoto: "",
   categoryPhotos: { women: "", men: "", accessories: "" },
   categoryFit: { women: true, men: true, accessories: true },
+  luxuryBrands: DEFAULT_LUXURY_BRANDS,
   popup: {
     enabled: true,
     photo: "",
@@ -203,6 +216,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
       accessories: safeMediaUrl(cp.accessories),
     },
     categoryFit: { women: fit("women"), men: fit("men"), accessories: fit("accessories") },
+    luxuryBrands: strList(r.luxuryBrands, 150, 60) ?? d.luxuryBrands,
     popup: {
       enabled: typeof pop.enabled === "boolean" ? pop.enabled : d.popup.enabled,
       photo: safeMediaUrl(pop.photo),

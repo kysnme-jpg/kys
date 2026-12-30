@@ -35,6 +35,8 @@ export async function newArrivals(storeId: string, take = 8): Promise<ShopCard[]
 
 export type ShopFilter = {
   dept?: string; cat?: string; collection?: string; size?: string; sg?: string; q?: string;
+  /** For collection=luxury: the designer names (Website → Shop settings). */
+  luxuryBrands?: string[];
   sort?: "newest" | "price-asc" | "price-desc" | "savings"; page?: number;
 };
 
@@ -46,6 +48,7 @@ export function categoryScope(departments: ShopDepartment[], f: ShopFilter): { i
       if (c) return { ids: [c.id], label: c.name, deptSlug: d.slug };
     }
   }
+  if (f.collection === "luxury") return { ids: null, label: "Luxury" };
   if (f.collection === "accessories") {
     const ids = departments.flatMap((d) => d.categories.filter((c) => ACCESSORIES_SLUGS.includes(c.slug)).map((c) => c.id));
     return { ids, label: "Shoes & Accessories" };
@@ -57,19 +60,32 @@ export function categoryScope(departments: ShopDepartment[], f: ShopFilter): { i
   return { ids: null, label: "New arrivals" };
 }
 
+/** Items whose brand — or title, when the brand box was left empty — names a luxury designer. */
+export function luxuryWhere(brands: string[]) {
+  const names = [...new Set(brands.map((b) => b.trim()).filter(Boolean))];
+  if (!names.length) return { id: { in: [] as string[] } };
+  return { OR: names.flatMap((b) => [
+    { brand: { contains: b, mode: "insensitive" as const } },
+    { title: { contains: b, mode: "insensitive" as const } },
+  ]) };
+}
+
 export async function shopItems(storeId: string, departments: ShopDepartment[], f: ShopFilter) {
   const scope = categoryScope(departments, f);
   const q = (f.q || "").trim().slice(0, 80);
+  const and: object[] = [];
+  if (q) and.push({ OR: [
+    { title: { contains: q, mode: "insensitive" as const } },
+    { brand: { contains: q, mode: "insensitive" as const } },
+    { description: { contains: q, mode: "insensitive" as const } },
+  ] });
+  if (f.collection === "luxury") and.push(luxuryWhere(f.luxuryBrands || []));
   const base = {
     storeId,
     status: "ACTIVE" as const,
     listedOnline: true,
     ...(scope.ids ? { categoryId: { in: scope.ids } } : {}),
-    ...(q ? { OR: [
-      { title: { contains: q, mode: "insensitive" as const } },
-      { brand: { contains: q, mode: "insensitive" as const } },
-      { description: { contains: q, mode: "insensitive" as const } },
-    ] } : {}),
+    ...(and.length ? { AND: and } : {}),
   };
   const groups = sizeGroupCategories(departments);
   const where = f.size ? await sizeWhere(base, scope.ids, f.size, f.sg ? groups[f.sg] : undefined) : base;

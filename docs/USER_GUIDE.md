@@ -745,7 +745,7 @@ main address takes you to your dashboard; **View website** shows the public site
 Staff sign in at **/login**; the website footer also has a **Staff login** link.)
 
 **How the site is laid out:**
-- **Menu:** Shop (New arrivals, Women, Men, Shoes & Accessories) · Consign ·
+- **Menu:** Shop (New arrivals, Women, Men, Shoes & Accessories, **Luxury**) · Consign ·
   Services · Events · About (Our story, Gallery, Testimonials, Sponsorship) ·
   **Contact**. On phones the ☰ button opens the same list. Everything is also in
   the footer.
@@ -757,7 +757,9 @@ Staff sign in at **/login**; the website footer also has a **Staff login** link.
   **Settings → Store Information** — change them there and the whole website updates.
 - **Home page:** the headline *“Classic style, consciously consigned.”* and what the
   store is sit beside the home photo (never on top of it), with the style quotes
-  underneath in smaller type.
+  underneath in smaller type. Below the intro come the **Shop the boutique** tiles.
+  New arrivals aren't shown on the home page (to keep it uncluttered) — visitors find
+  them under **Shop → New arrivals** or the hero's **Shop new arrivals** button.
 - **Phones:** items show **two per row**; the shop's filters fold behind a
   **Filters** button so items come first.
 - The **email sign-up pop-up** waits until a visitor has looked around (about 25
@@ -794,6 +796,11 @@ added back any time. To **move an item to a different section**, tick it and use
   Suits* — so it appears in the right section of the shop. *Women's Accessories*,
   *Women's Fine Jewelry*, *Women's Shoes & Boots* and *Men's Shoes & Accessories*
   also make up the **Shoes & Accessories** section.
+- **Luxury** (Shop → Luxury) fills itself: any item on the website whose **brand**
+  — or title, if the brand box is empty — names a designer on your **luxury brands**
+  list (Chanel, Louis Vuitton, Gucci, St. John, Hermès and so on). Fill in the
+  **Brand** box so items land there. To change the list: **Website → Shop → Luxury
+  brands**, one designer per line, then **Save changes**.
 - **Retail price — “was” (optional):** the original retail price. The website
   shows it crossed out next to your price, with a badge like *“78% off retail”*.
   The AI fills it in when it knows the item's retail price (more often with
@@ -927,7 +934,8 @@ Good to know:
 
 ### Email sign-ups
 Visitors join your list from the home page or the pop-up (shown once a month to
-new visitors, with a *No thanks* option). Each person becomes a customer tagged
+new visitors, with a *No thanks* option). They must enter their **first name, last
+name, email and phone number**; texts stay optional (a separate tick box). Each person becomes a customer tagged
 **Website sign-up** (and **Website texts** if they also want texts), so you can
 reach them with **Email blast** or the content feed by choosing that tag. The
 Website page shows how many have signed up.

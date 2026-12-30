@@ -3,13 +3,12 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSiteContent, getSiteStore } from "@/lib/site";
-import { newArrivals } from "@/lib/site-shop";
 import { getGoogleReviews } from "@/lib/google-reviews";
 import { upcomingEvents } from "@/lib/site-content";
 import { todayIn } from "@/lib/day-range";
 import { SITE_SERVICES, serviceHref } from "@/lib/site-services";
 import { Sparkles, Flourish } from "@/components/site/sparkles";
-import { ProductCard, PhotoOrPlaceholder } from "@/components/site/cards";
+import { PhotoOrPlaceholder } from "@/components/site/cards";
 import { MusicButton, SignupForm } from "@/components/site/interactive";
 import { EventList, HoursList, cycleKeyframes } from "@/components/site/blocks";
 import { LOGO } from "@/components/site/logo";
@@ -29,8 +28,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const store = await getSiteStore();
   if (!store) redirect("/setup");
   const content = await getSiteContent(store.id);
-  const [arrivals, gallery] = await Promise.all([
-    newArrivals(store.id, 8),
+  // New arrivals live under Shop → New arrivals; the home page stays uncluttered.
+  const [gallery] = await Promise.all([
     db.galleryPost.findMany({ where: { storeId: store.id, status: "PUBLISHED" }, orderBy: [{ eventDate: "desc" }, { createdAt: "desc" }], take: 3 }),
   ]);
   const events = upcomingEvents(content.events, todayIn(store.timezone)).slice(0, 3);
@@ -109,22 +108,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             arrivals land every week. <Link href="/about" style={{ fontWeight: 600 }}>Meet Kimberly</Link>
           </p>
         </div>
-      </section>
-
-      {/* New arrivals */}
-      <section className="cc-wrap" style={{ paddingBottom: 96 }} aria-labelledby="cc-arrivals">
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 28 }}>
-          <div>
-            <p className="cc-eyebrow">Just in</p>
-            <h2 id="cc-arrivals" className="cc-h2">New arrivals</h2>
-          </div>
-          <Link href="/shop" className="cc-link-caps">View all</Link>
-        </div>
-        {arrivals.length ? (
-          <div className="cc-grid">{arrivals.map((it) => <ProductCard key={it.id} item={it} />)}</div>
-        ) : (
-          <p className="cc-box cc-lead" style={{ margin: 0 }}>Fresh pieces are on their way online. In the meantime, come see everything in store — new arrivals every week.</p>
-        )}
       </section>
 
       {/* Shop by department */}

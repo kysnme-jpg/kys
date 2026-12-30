@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getShopDepartments, getSiteStore } from "@/lib/site";
+import { getShopDepartments, getSiteContent, getSiteStore } from "@/lib/site";
 import { categoryCounts, PER_PAGE, shopItems, SIZE_GROUPS, type ShopFilter } from "@/lib/site-shop";
 import { SortSelect } from "@/components/site/sort-select";
 import { FilterPanel } from "@/components/site/filter-panel";
@@ -22,7 +22,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   const departments = await getShopDepartments(store.id);
   const sort = (SORTS.find(([k]) => k === sp.sort)?.[0] ?? "newest") as ShopFilter["sort"];
-  const filter: ShopFilter = { dept: sp.dept, cat: sp.cat, collection: sp.collection, size: sp.size, sg: sp.sg, q: sp.q, sort, page: Number(sp.page) || 1 };
+  const luxuryBrands = sp.collection === "luxury" ? (await getSiteContent(store.id)).luxuryBrands : undefined;
+  const filter: ShopFilter = { dept: sp.dept, cat: sp.cat, collection: sp.collection, luxuryBrands, size: sp.size, sg: sp.sg, q: sp.q, sort, page: Number(sp.page) || 1 };
   const [{ scope, total, page, items, sizes }, counts] = await Promise.all([shopItems(store.id, departments, filter), categoryCounts(store.id)]);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
@@ -45,6 +46,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <nav aria-label="Breadcrumb" className="cc-muted" style={{ fontSize: 13, letterSpacing: "0.08em" }}>
           <Link href="/">Home</Link> / <Link href="/shop">Shop</Link>
           {deptName && <> / <Link href={`/shop?dept=${scope.deptSlug}`}>{deptName}</Link></>}
+          {sp.collection === "luxury" && <> / Luxury</>}
           {sp.cat && <> / {shortCategoryName(scope.label)}</>}
         </nav>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", margin: "14px 0 32px" }}>
@@ -67,6 +69,11 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               <label className="cc-sr" htmlFor="cc-shop-q">Search the shop</label>
               <input id="cc-shop-q" name="q" type="search" defaultValue={sp.q || ""} className="cc-input" placeholder="Search brands, items…" />
             </form>
+            <div>
+              <p className="cc-eyebrow" style={{ fontWeight: 600 }}>
+                <Link href="/shop?collection=luxury" aria-current={sp.collection === "luxury" ? "page" : undefined} style={{ textDecoration: "none" }}>Luxury</Link>
+              </p>
+            </div>
             {/* Only sections that have something in them. */}
             {departments.map((d) => ({ ...d, categories: d.categories.filter((c) => counts[c.id] || sp.cat === c.slug) })).filter((d) => d.categories.length).map((d) => (
               <div key={d.slug}>

@@ -71,7 +71,7 @@ const alpha = cs.find((c) => c.email === "unsub.alpha@ok.test");
 check("customer list says who unsubscribed", alpha?.unsubscribed === true && cs.find((c) => c.email === "unsub.beta@ok.test")?.unsubscribed === false, JSON.stringify(alpha));
 
 section("Signing up on the website again re-subscribes");
-r = await fetch(BASE + "/api/site/subscribe", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.31.0.1" }, body: JSON.stringify({ email: "Unsub.Alpha@ok.test" }) });
+r = await fetch(BASE + "/api/site/subscribe", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.31.0.1" }, body: JSON.stringify({ email: "Unsub.Alpha@ok.test", firstName: "Unsub", lastName: "Alpha", phone: "443-555-0131" }) });
 check("sign-up works", r.status === 200, r.status);
 check("Alpha is back on the list", psql(`select count(*) from "EmailUnsubscribe" where email='unsub.alpha@ok.test'`) === "0");
 r = await o.get("/api/customers");

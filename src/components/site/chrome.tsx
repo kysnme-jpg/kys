@@ -36,6 +36,7 @@ export function SiteFooter({ store, content }: { store: SiteStore; content: Site
               <li><Link href="/shop?dept=women">Women</Link></li>
               <li><Link href="/shop?dept=men">Men</Link></li>
               <li><Link href="/shop?collection=accessories">Shoes &amp; Accessories</Link></li>
+              <li><Link href="/shop?collection=luxury">Luxury</Link></li>
               <li><Link href="/shop">New arrivals</Link></li>
             </ul>
           </div>

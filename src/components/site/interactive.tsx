@@ -25,9 +25,11 @@ async function post(url: string, body: unknown): Promise<{ ok: boolean; error?: 
 // ─── Email sign-up ───────────────────────────────────────────────────────────
 
 export function SignupForm({ compact = false, onDone }: { compact?: boolean; onDone?: () => void }) {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [text, setText] = useState(false);
   const [phone, setPhone] = useState("");
+  const [text, setText] = useState(false);
   const [hp, setHp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,34 +38,40 @@ export function SignupForm({ compact = false, onDone }: { compact?: boolean; onD
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError("");
-    const r = await post("/api/site/subscribe", { email, phone, textOptIn: text, website: hp });
+    const r = await post("/api/site/subscribe", { firstName, lastName, email, phone, textOptIn: text, website: hp });
     setBusy(false);
     if (!r.ok) { setError(r.error || ""); return; }
     setDone(true); remember(POPUP_KEY);
     onDone?.();
   };
 
+  const id = (k: string) => `cc-${compact ? "pop" : "band"}-${k}`;
+  const field = (k: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div style={{ flex: compact ? "1 1 100%" : "1 1 220px", minWidth: 0 }}>
+      <label className="cc-sr" htmlFor={id(k)}>{label}</label>
+      <input id={id(k)} className="cc-input" required placeholder={label} style={{ width: "100%", border: "1.5px solid var(--cc-plum)" }} {...props} />
+    </div>
+  );
+
   if (done) return <p className="cc-success" role="status">You&apos;re on the list — thank you! Watch your inbox for new arrivals and events.</p>;
   return (
     <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: compact ? "100%" : 520, margin: compact ? 0 : "0 auto" }}>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <label className="cc-sr" htmlFor={compact ? "cc-pop-email" : "cc-band-email"}>Email address</label>
-        <input id={compact ? "cc-pop-email" : "cc-band-email"} className="cc-input" type="email" required autoComplete="email" placeholder="Your email address"
-          value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: "1 1 240px", border: "1.5px solid var(--cc-plum)" }} />
-        {!compact && <button className="cc-btn cc-btn-dark" type="submit" disabled={busy}>{busy ? "Joining…" : "Sign me up"}</button>}
+        {field("first", "First name", { autoComplete: "given-name", value: firstName, onChange: (e) => setFirstName(e.target.value), maxLength: 60 })}
+        {field("last", "Last name", { autoComplete: "family-name", value: lastName, onChange: (e) => setLastName(e.target.value), maxLength: 60 })}
+      </div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {field("email", "Email address", { type: "email", autoComplete: "email", value: email, onChange: (e) => setEmail(e.target.value) })}
+        {field("phone", "Phone number", { type: "tel", autoComplete: "tel", value: phone, onChange: (e) => setPhone(e.target.value) })}
       </div>
       <input className="cc-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} name="website" />
       <label className="cc-check" style={{ alignSelf: compact ? "flex-start" : "center" }}>
         <input type="checkbox" checked={text} onChange={(e) => setText(e.target.checked)} /> Text me about events &amp; sales too (optional)
       </label>
-      {text && (
-        <>
-          <label className="cc-sr" htmlFor={compact ? "cc-pop-phone" : "cc-band-phone"}>Mobile number</label>
-          <input id={compact ? "cc-pop-phone" : "cc-band-phone"} className="cc-input" type="tel" autoComplete="tel" placeholder="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <p style={{ margin: 0, fontSize: 12, color: "var(--cc-muted)" }}>Message &amp; data rates may apply. Reply STOP to opt out.</p>
-        </>
-      )}
-      {compact && <button className="cc-btn cc-btn-dark" type="submit" disabled={busy} style={{ width: "100%" }}>{busy ? "Joining…" : "Join the list"}</button>}
+      {text && <p style={{ margin: 0, fontSize: 12, color: "var(--cc-muted)", textAlign: compact ? "left" : "center" }}>Message &amp; data rates may apply. Reply STOP to opt out.</p>}
+      <button className="cc-btn cc-btn-dark" type="submit" disabled={busy} style={{ width: compact ? "100%" : undefined, alignSelf: compact ? "stretch" : "center" }}>
+        {busy ? "Joining…" : compact ? "Join the list" : "Sign me up"}
+      </button>
       {error && <p className="cc-error" role="alert">{error}</p>}
     </form>
   );

@@ -9,8 +9,8 @@ import { SPONSOR_KINDS, TESTIMONIAL_SOURCES, CONSIGN_TERM_SUGGESTIONS, socialPla
 import { VisitorsTab } from "@/components/website/visitors-tab";
 import { RequestReply, type RequestReplyData } from "@/components/website/request-reply";
 
-type Tab = "photos" | "home" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests" | "visitors";
-const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"], ["visitors", "Visitors"]];
+type Tab = "photos" | "home" | "shop" | "hours" | "consign" | "sponsors" | "stylists" | "testimonials" | "gallery" | "requests" | "visitors";
+const TABS: [Tab, string][] = [["photos", "Photos"], ["home", "Home page"], ["shop", "Shop"], ["hours", "Hours & events"], ["consign", "Consign page"], ["sponsors", "Sponsors & social"], ["stylists", "Stylists"], ["testimonials", "Testimonials"], ["gallery", "Gallery"], ["requests", "Requests"], ["visitors", "Visitors"]];
 
 interface GalleryPost { id: string; title: string; description: string | null; mediaUrl: string; mediaType: string; eventDate: string | null; status: string; createdAt: string }
 interface SiteRequest { id: string; kind: string; service: string | null; stylist?: string | null; itemId: string | null; itemTitle: string | null; date: string | null; time: string | null; firstName: string; lastName: string; email: string | null; phone: string | null; notifyEmail: boolean; notifyText: boolean; note: string | null; status: string; createdAt: string; replies?: RequestReplyData[] }
@@ -74,6 +74,20 @@ function PhotoSlot({ label, help, value, onChange, aspect = "4 / 3", flip, whole
 }
 
 /** An editable list of short lines (banner messages, consign lists). */
+// One designer per line. Keeps the text as typed while editing; saves the trimmed list.
+function LuxuryBrands({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(value.join("\n"));
+  return (
+    <textarea
+      aria-label="Luxury brands, one per line"
+      value={text}
+      rows={14}
+      onChange={(e) => { setText(e.target.value); onChange(e.target.value.split("\n").map((x) => x.trim()).filter(Boolean)); }}
+      className="w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 py-3 text-[15px] text-ink focus:outline-none focus:border-accent"
+    />
+  );
+}
+
 function LineList({ items, onChange, placeholder, max = 10 }: { items: string[]; onChange: (v: string[]) => void; placeholder: string; max?: number }) {
   return (
     <div className="flex flex-col gap-2">
@@ -214,6 +228,20 @@ export default function WebsitePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
               <PhotoSlot label="Pop-up photo" help="Shown beside the sign-up box on larger screens." aspect="3 / 4" value={c.popup.photo} onChange={(u) => update({ popup: { ...c.popup, photo: u } })} />
             </div>
+          </section>
+        </div>
+      )}
+
+      {tab === "shop" && (
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>Luxury brands</h2>
+            <p className={`${hint} mt-1 mb-3`}>
+              <b>Shop → Luxury</b> shows every item on the website whose <b>brand</b> (or title) has one of these names. One designer per line.
+              Add a brand and its items show up there right away; remove one to take them out.
+            </p>
+            <LuxuryBrands value={c.luxuryBrands} onChange={(v) => update({ luxuryBrands: v })} />
+            <a href="/shop?collection=luxury" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[14px] font-semibold text-accent underline">See the Luxury page ↗</a>
           </section>
         </div>
       )}

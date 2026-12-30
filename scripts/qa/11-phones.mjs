@@ -29,7 +29,7 @@ r = await o.get("/api/customers?search=Brand");
 check("a new kiosk sign-in is saved with dashes", (r.json?.customers || r.json || []).some((c) => c.phone === "443-555-0177"));
 
 section("Website forms");
-r = await new Session("web").post("/api/site/subscribe", { email: "phone.fan@example.com", textOptIn: true, phone: "4435550166" });
+r = await new Session("web").post("/api/site/subscribe", { email: "phone.fan@example.com", firstName: "Phone", lastName: "Fan", textOptIn: true, phone: "4435550166" });
 r = await o.get("/api/customers?search=phone.fan");
 check("text sign-up number saved with dashes", (r.json?.customers || r.json || []).some((c) => c.phone === "443-555-0166"), short(r));
 summary();

@@ -11,7 +11,7 @@ import { LOGO } from "@/components/site/logo";
 // readers with their open/closed state).
 type NavItem = { label: string; href: string; children?: [string, string][] };
 export const NAV: NavItem[] = [
-  { label: "Shop", href: "/shop", children: [["New arrivals", "/shop"], ["Women", "/shop?dept=women"], ["Men", "/shop?dept=men"], ["Shoes & Accessories", "/shop?collection=accessories"]] },
+  { label: "Shop", href: "/shop", children: [["New arrivals", "/shop"], ["Women", "/shop?dept=women"], ["Men", "/shop?dept=men"], ["Shoes & Accessories", "/shop?collection=accessories"], ["Luxury", "/shop?collection=luxury"]] },
   { label: "Consign", href: "/consign" },
   { label: "Services", href: "/services" },
   { label: "Events", href: "/events" },

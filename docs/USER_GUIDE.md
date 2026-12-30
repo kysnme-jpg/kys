@@ -823,7 +823,7 @@ added back any time. To **move an item to a different section**, tick it and use
 ### The Website page (More → Website)
 Owners and managers edit everything here; changes go live when you click
 **Save changes** (the bar at the bottom of the screen).
-- **Photos:** upload the home page photo(s) (up to 6 — they take turns), the three
+- **Photos:** upload the home page photo(s) (up to **8** — they take turns, each one slowly floating — a gentle zoom and drift — while it shows), the three
   **Shop the boutique** tiles (Women, Men, Shoes & Accessories), your **portrait**
   for the About page (tick **Flip photo** for a selfie so writing reads the right
   way), a **giving back** photo, and the sign-up pop-up photo. Click **Replace** or

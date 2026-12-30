@@ -181,9 +181,9 @@ export default function WebsitePage() {
         <div className="flex flex-col gap-5">
           <section className={card}>
             <h2 className={h2}>Home page photos</h2>
-            <p className={`${hint} mt-1 mb-4`}>The large photo at the top of the home page. Add up to 6 and they take turns (wide, landscape photos look best).</p>
+            <p className={`${hint} mt-1 mb-4`}>The large photo at the top of the home page. Add up to 8 — they take turns, each one gently floating while it shows (wide, landscape photos look best).</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[...c.heroPhotos, ""].slice(0, 6).map((url, i) => (
+              {[...c.heroPhotos, ""].slice(0, 8).map((url, i) => (
                 <PhotoSlot key={i + url} label={`Photo ${i + 1}`} value={url} aspect="16 / 9"
                   onChange={(u) => { const next = [...c.heroPhotos]; if (u) next[i] = u; else next.splice(i, 1); update({ heroPhotos: next.filter(Boolean) }); }} />
               ))}

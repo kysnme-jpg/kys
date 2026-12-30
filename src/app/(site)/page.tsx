@@ -87,7 +87,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {slides.length ? (
               slides.map((src, i) => (
                 <div key={src + i} className="cc-slide" style={slides.length > 1 ? { animation: `cc-slide-cycle ${slides.length * SLIDE_SECONDS}s infinite`, animationDelay: `${i * SLIDE_SECONDS}s` } : undefined}>
-                  <img src={src} alt={i === 0 ? "Classic Consigns by KYS boutique" : ""} />
+                  {/* Each photo drifts and zooms slowly — a different way each time. */}
+                  <img src={src} alt={i === 0 ? "Classic Consigns by KYS boutique" : ""} className={`cc-float cc-float-${i % 4}`} />
                 </div>
               ))
             ) : (

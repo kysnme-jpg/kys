@@ -179,7 +179,7 @@ export function normalizeSiteContent(raw: unknown): SiteContent {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
   const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, any>) : {});
 
-  const heroPhotos = Array.isArray(r.heroPhotos) ? r.heroPhotos.map(safeMediaUrl).filter(Boolean).slice(0, 6) : d.heroPhotos;
+  const heroPhotos = Array.isArray(r.heroPhotos) ? r.heroPhotos.map(safeMediaUrl).filter(Boolean).slice(0, 8) : d.heroPhotos;
   const quotes = Array.isArray(r.quotes)
     ? r.quotes.map((q: any) => ({ text: str(q?.text, 240), by: str(q?.by, 80) })).filter((q: Quote) => q.text).slice(0, 12)
     : d.quotes;

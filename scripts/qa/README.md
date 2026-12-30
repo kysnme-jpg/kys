@@ -171,3 +171,7 @@ and the Website manager checkbox saves it.
 editable list, menu/footer/side-panel links), that the home page has no New arrivals
 grid and shows Shop the boutique right after the intro, and that website sign-up
 requires first name, last name, email and a valid phone.
+
+`37-hero-photos.mjs` checks the home page photos: up to 8 kept, all 8 take turns on the
+home page, each floats (slow zoom and drift, four directions) inside the photo area,
+still photos for visitors who turn off motion, and the Website manager shows 8 slots.

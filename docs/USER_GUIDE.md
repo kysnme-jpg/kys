@@ -151,6 +151,11 @@ checks or edits at the counter.
    turn it a quarter turn **left** (↺) or **right** (↻); press again to keep turning.
    Then click **Save Item** — the website and tags show the turned photo from then
    on. Works on **Add Item** and **Edit Item** (open the item from Inventory → Edit).
+   **Swap a photo for a different picture:** press the **✎ (Replace)** button at the
+   bottom-right of the photo and pick the new picture. It takes the old one's place
+   (so the main photo stays the main photo) — the item, its **SKU** and printed tag
+   don't change. Click **Save Item** to keep it. Replace works even when the item
+   already has the most photos (6).
 5. **Custom SKU (optional):** type your own SKU (e.g. `CC-DRESS-001`) or leave
    it blank to auto-generate.
 6. **Barcode:** scan a barcode into this field (or leave blank to use the SKU).

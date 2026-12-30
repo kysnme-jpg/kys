@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Upload, X, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Star, RotateCcw, RotateCw } from "lucide-react";
+import { useState, useCallback, useRef } from "react";
+import { Upload, X, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Star, RotateCcw, RotateCw, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PhotoUploadProps {
@@ -71,6 +71,30 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
   };
   const [dragFrom, setDragFrom] = useState<number | null>(null);
 
+  // Replace one photo with a new picture, in the same spot (the item, its SKU and
+  // tag stay the same). Click Save to keep it.
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<string | null>(null);
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const pickReplacement = (url: string) => {
+    replaceTarget.current = url;
+    if (replaceInput.current) { replaceInput.current.value = ""; replaceInput.current.click(); }
+  };
+  const replaceWith = async (file: File) => {
+    const url = replaceTarget.current;
+    if (!url) return;
+    setReplacing(url);
+    setError("");
+    try {
+      const newUrl = await uploadFile(file);
+      if (newUrl) onChange(value.map((u) => (u === url ? newUrl : u)));
+    } catch {
+      setError("Couldn't upload the new photo — check the connection and try again.");
+    } finally {
+      setReplacing(null);
+      replaceTarget.current = null;
+    }
+  };
   // Rotate a sideways photo. The server saves a turned copy with a new address,
   // which replaces this one in the list (click Save to keep it).
   const [rotating, setRotating] = useState<string | null>(null);
@@ -88,6 +112,7 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
       setRotating(null);
     }
   };
+  const busy = rotating !== null || replacing !== null;
 
   return (
     <div className="space-y-3">
@@ -126,13 +151,23 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
         </div>
       )}
 
+      <input
+        ref={replaceInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) replaceWith(f); }}
+      />
+
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {/* Photo grid */}
       {value.length > 0 && (
         <p className="text-xs text-gray-500">
           {value.length > 1 && <>The first photo is the <b>main</b> one. Use the arrows or ★ (or drag) to change the order. </>}
-          Sideways photo? Use <RotateCcw className="inline h-3 w-3 -mt-0.5" /> or <RotateCw className="inline h-3 w-3 -mt-0.5" /> on it, then save.
+          Sideways photo? Use <RotateCcw className="inline h-3 w-3 -mt-0.5" /> or <RotateCw className="inline h-3 w-3 -mt-0.5" /> on it. To swap in a different picture, use <Pencil className="inline h-3 w-3 -mt-0.5" /> (Replace) — the item and SKU stay the same. Then save.
         </p>
       )}
       {value.length > 0 && (
@@ -159,18 +194,23 @@ export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps
                   </div>
                 )}
                 <div className="absolute top-1 left-1 flex gap-1">
-                  <button type="button" onClick={() => rotate(url, -90)} disabled={rotating !== null}
+                  <button type="button" onClick={() => rotate(url, -90)} disabled={busy}
                     aria-label={`Rotate photo ${i + 1} left`} title="Rotate left"
                     className="h-8 w-8 grid place-items-center rounded-full bg-white/90 text-gray-700 shadow border border-gray-200 hover:bg-white disabled:opacity-50">
                     <RotateCcw className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => rotate(url, 90)} disabled={rotating !== null}
+                  <button type="button" onClick={() => rotate(url, 90)} disabled={busy}
                     aria-label={`Rotate photo ${i + 1} right`} title="Rotate right"
                     className="h-8 w-8 grid place-items-center rounded-full bg-white/90 text-gray-700 shadow border border-gray-200 hover:bg-white disabled:opacity-50">
                     <RotateCw className="h-4 w-4" />
                   </button>
                 </div>
-                {rotating === url && (
+                <button type="button" onClick={() => pickReplacement(url)} disabled={busy}
+                  aria-label={`Replace photo ${i + 1}`} title="Swap in a different picture"
+                  className="absolute bottom-1 right-1 h-8 w-8 grid place-items-center rounded-full bg-white/90 text-gray-700 shadow border border-gray-200 hover:bg-white disabled:opacity-50">
+                  <Pencil className="h-4 w-4" />
+                </button>
+                {(rotating === url || replacing === url) && (
                   <div className="absolute inset-0 grid place-items-center rounded-lg bg-white/60">
                     <Loader2 className="h-6 w-6 text-gray-600 animate-spin" />
                   </div>

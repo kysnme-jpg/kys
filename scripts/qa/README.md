@@ -158,3 +158,7 @@ and date filters.
 copy replaces the photo (JPEG and PNG), nothing changes until Save, phone rotation info
 is respected, and the rotate API refuses other stores' photos, paths outside the photo
 folder, and non-quarter turns.
+
+`34-photo-replace.mjs` checks the ✎ Replace button on item photos: the new picture takes
+the old one's spot, nothing changes until Save, the item and SKU stay the same, and it
+works at the 6-photo limit.

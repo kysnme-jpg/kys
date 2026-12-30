@@ -15,7 +15,7 @@ const upload = async (f) => { const fd = new FormData(); fd.append("file", new B
 section("Setup");
 const SKU = `QA-SWAP-${Date.now() % 100000}`;
 const urls = [];
-for (const [n, c] of [["A", "#cc3355"], ["B", "#3355cc"], ["C", "#33aa55"], ["D", "#aaaa33"], ["E", "#33aaaa"], ["F", "#aa33aa"]]) urls.push(await upload(await file(n, c)));
+for (const [n, c] of [["A", "#cc3355"], ["B", "#3355cc"], ["C", "#33aa55"], ["D", "#aaaa33"], ["E", "#33aaaa"], ["F", "#aa33aa"], ["G", "#663300"], ["H", "#006633"], ["I", "#330066"], ["J", "#999999"]]) urls.push(await upload(await file(n, c)));
 const item = (await o.post("/api/items", { title: "QA Faux Fur Swing Coat", price: 85, type: "OWNED", photoUrls: urls.slice(0, 3), sku: SKU })).json;
 const get = async () => { const j = (await o.get(`/api/items/${item.id}`)).json; return j.item || j; };
 check("item made with its SKU and 3 photos", (await get()).sku === SKU && (await get()).photoUrls.length === 3, JSON.stringify(await get()).slice(0, 200));
@@ -46,13 +46,16 @@ check("after Save: new main photo, same item, same SKU", JSON.stringify(it.photo
 const px = await sharp(Buffer.from(await (await fetch(BASE + it.photoUrls[0])).arrayBuffer())).raw().toBuffer();
 check("photo 1 really is the new (white) picture", px[0] > 240 && px[1] > 240 && px[2] > 240);
 
-section("Replace works even when the item has the most photos (6)");
+section("Up to 10 photos; Replace works even at the limit");
+await o.patch(`/api/items/${item.id}`, { photoUrls: urls.slice(0, 6) });
+await p.goto(`${BASE}/inventory/${item.id}/edit`, { waitUntil: "networkidle" });
+check("with 6 photos you can still add 4 more", await p.getByText(/4 remaining/).isVisible());
 await o.patch(`/api/items/${item.id}`, { photoUrls: urls });
 await p.goto(`${BASE}/inventory/${item.id}/edit`, { waitUntil: "networkidle" });
-check("no upload box at 6 photos", !(await p.getByText("Drop photos here").isVisible()));
+check("all 10 photos shown, no upload box at 10", (await p.locator("img[alt^='Photo ']").count()) === 10 && !(await p.getByText("Drop photos here").isVisible()));
 await replace(4, newPic);
 await p.waitForFunction((a) => !document.querySelector(`img[src="${a}"]`), urls[3], { timeout: 15000 });
 const shown6 = await p.locator("img[alt^='Photo ']").evaluateAll((els) => els.map((e) => e.getAttribute("src")));
-check("photo 4 swapped, still 6 photos", shown6.length === 6 && !urls.includes(shown6[3]) && shown6[2] === urls[2] && shown6[4] === urls[4], JSON.stringify(shown6));
+check("photo 4 swapped, still 10 photos", shown6.length === 10 && !urls.includes(shown6[3]) && shown6[2] === urls[2] && shown6[4] === urls[4], JSON.stringify(shown6));
 await browser.close();
 summary();

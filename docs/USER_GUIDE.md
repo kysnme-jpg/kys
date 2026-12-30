@@ -139,7 +139,7 @@ checks or edits at the counter.
 3. **AI Item Entry (optional):** drop a photo and the assistant fills in the
    title, brand, category, condition, size, color, description, and a suggested
    price for you to review.
-4. **Photos:** drag-and-drop photos; the first is the main image. Photos (up to
+4. **Photos:** drag-and-drop up to **10 photos**; the first is the main image. Photos (up to
    25 MB each) are shrunk automatically when saved, so they upload from your phone
    at full quality but take up far less storage.
    **Change the order:** under each photo, **‹ ›** move it left or right and **★**
@@ -155,7 +155,7 @@ checks or edits at the counter.
    bottom-right of the photo and pick the new picture. It takes the old one's place
    (so the main photo stays the main photo) — the item, its **SKU** and printed tag
    don't change. Click **Save Item** to keep it. Replace works even when the item
-   already has the most photos (6).
+   already has the most photos (10).
 5. **Custom SKU (optional):** type your own SKU (e.g. `CC-DRESS-001`) or leave
    it blank to auto-generate.
 6. **Barcode:** scan a barcode into this field (or leave blank to use the SKU).
@@ -798,7 +798,7 @@ added back any time. To **move an item to a different section**, tick it and use
   shows it crossed out next to your price, with a badge like *“78% off retail”*.
   The AI fills it in when it knows the item's retail price (more often with
   **Look it up online**).
-- Add up to 6 photos — visitors click or swipe through them on the item page,
+- Add up to 10 photos — visitors click or swipe through them on the item page,
   where the whole garment is shown (never cropped). **Tapping a photo opens it full
   screen**, with arrows (or swipe) to go through the rest; gallery photos enlarge
   the same way. Shop pages show larger photos, three to four across.

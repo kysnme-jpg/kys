@@ -10,7 +10,7 @@ interface PhotoUploadProps {
   maxPhotos?: number;
 }
 
-export function PhotoUpload({ value, onChange, maxPhotos = 6 }: PhotoUploadProps) {
+export function PhotoUpload({ value, onChange, maxPhotos = 10 }: PhotoUploadProps) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");

@@ -83,7 +83,7 @@ export function productJsonLd(
     "@type": "Product",
     name: itemDisplayName(item.brand, item.title),
     ...(item.description ? { description: item.description.slice(0, 500) } : {}),
-    ...(item.photoUrls.length ? { image: item.photoUrls.slice(0, 6).map((u) => new URL(u, base).toString()) } : {}),
+    ...(item.photoUrls.length ? { image: item.photoUrls.slice(0, 10).map((u) => new URL(u, base).toString()) } : {}),
     ...(item.brand ? { brand: { "@type": "Brand", name: item.brand } } : {}),
     offers: {
       "@type": "Offer",

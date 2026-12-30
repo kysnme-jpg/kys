@@ -161,4 +161,4 @@ folder, and non-quarter turns.
 
 `34-photo-replace.mjs` checks the ✎ Replace button on item photos: the new picture takes
 the old one's spot, nothing changes until Save, the item and SKU stay the same, and it
-works at the 6-photo limit.
+works at the 10-photo limit.

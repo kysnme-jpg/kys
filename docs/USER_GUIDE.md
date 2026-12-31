@@ -194,7 +194,7 @@ them pre-selected).
    - **Retail price — “was”** (filled in by the AI when it knows it) shows crossed
      out next to your price on the website. Tick **Show on website** to put the
      item online as you save it — the tick stays on for the next item.
-   - **Website section** (e.g. *Men's Suits*) is filled in by the AI from the photo;
+   - **Website section** (e.g. *Men's Suits & Blazers*) is filled in by the AI from the photo;
      change it in the drop-down if needed. It decides where the item shows in the
      online shop.
 4. **Glance and adjust** (mainly the price), then **Save & next item** — it saves
@@ -776,7 +776,7 @@ Staff sign in at **/login**; the website footer also has a **Staff login** link.
    items with pictures that aren't online yet.
 2. Tick the items you want (or **Select all**), then click **Add to website…** in
    the bar that appears.
-3. Each item gets its **section** automatically — *Men's Suits*, *Women's Dresses*,
+3. Each item gets its **section** automatically — *Men's Suits & Blazers*, *Women's Dresses*,
    *Women's Fine Jewelry* and so on — chosen by the AI from the title, brand, size
    and description (or by a keyword guess when AI isn't available). Ones marked
    *please check* are worth a glance; change any section with its drop-down.
@@ -793,7 +793,7 @@ added back any time. To **move an item to a different section**, tick it and use
   items show; when an item sells it disappears from the website by itself, and
   its page says it has found a new home.
 - Give it a **category under Women or Men** — e.g. *Women's Dresses*, *Men's
-  Suits* — so it appears in the right section of the shop. *Women's Accessories*,
+  Suits & Blazers* — so it appears in the right section of the shop. *Women's Accessories*,
   *Women's Fine Jewelry*, *Women's Shoes & Boots* and *Men's Shoes & Accessories*
   also make up the **Shoes & Accessories** section.
 - **Luxury** (Shop → Luxury) fills itself with two kinds of items on the website:

@@ -313,7 +313,7 @@ export const WEBSITE_DEPARTMENTS: { name: string; slug: string; children: [strin
     name: "Women",
     slug: "women",
     children: [
-      ["Women's Suits", "women-suits"], ["Women's Dresses", "women-dresses"], ["Women's Tops", "women-tops"],
+      ["Women's Suits & Blazers", "women-suits"], ["Women's Dresses", "women-dresses"], ["Women's Tops", "women-tops"],
       ["Women's Sweaters", "women-sweaters"], ["Women's Skirts", "women-skirts"], ["Women's Pants", "women-pants"],
       ["Women's Evening Wear", "women-evening-wear"], ["Women's Coats & Jackets", "women-coats-jackets"],
       ["Women's Accessories", "women-accessories"], ["Women's Fine Jewelry", "women-fine-jewelry"],
@@ -324,7 +324,7 @@ export const WEBSITE_DEPARTMENTS: { name: string; slug: string; children: [strin
     name: "Men",
     slug: "men",
     children: [
-      ["Men's Suits", "men-suits"], ["Men's Shirts", "men-shirts"], ["Men's Pants", "men-pants"],
+      ["Men's Suits & Blazers", "men-suits"], ["Men's Shirts", "men-shirts"], ["Men's Pants", "men-pants"],
       ["Men's Sweaters", "men-sweaters"], ["Men's Coats & Jackets", "men-coats-jackets"],
       ["Men's Shoes & Accessories", "men-shoes-accessories"],
     ],

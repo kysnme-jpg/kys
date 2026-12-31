@@ -400,7 +400,7 @@ are `GalleryPost`, website booking/hold requests are `SiteRequest`.
 - **What appears in the shop:** active items with **List on public online shop**
   ticked. Items need a category under **Women** or **Men** to appear in those
   departments; the `website` migration (and new-store setup) created the
-  departments and their categories (“Women's Suits”, “Men's Shirts”, …). The
+  departments and their categories (“Women's Suits & Blazers”, “Men's Shirts”, …). The
   optional **Retail price** on an item (`retailPrice`) shows crossed out next to
   the price, with a “% off retail” badge.
 - **Forms:** the email sign-up (`/api/site/subscribe`) adds/matches a customer and

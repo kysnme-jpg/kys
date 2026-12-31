@@ -21,7 +21,7 @@ const SYSTEM = `You sort a consignment boutique's inventory into the sections of
 
 ${SECTIONS}
 
-Decide men's vs women's from the item type, brand, cut and sizing: men's suit/jacket sizes look like 40R or 42L and men's shirts like 16 34/35; tuxedos, sport coats, neckties and cufflinks are men's; dresses, skirts, blouses, gowns and heels are women's. Brands that make only menswear (e.g. Jos. A. Bank, Pal Zileri, Brooks Brothers suits) are men's. Suits, blazers and tuxedo jackets go in Suits. Handbags, belts, scarves and costume jewelry go in Accessories; gold, sterling, diamond or pearl jewelry goes in Fine Jewelry. Set "sure" to false when the text doesn't make the section clear.`;
+Decide men's vs women's from the item type, brand, cut and sizing: men's suit/jacket sizes look like 40R or 42L and men's shirts like 16 34/35; tuxedos, sport coats, neckties and cufflinks are men's; dresses, skirts, blouses, gowns and heels are women's. Brands that make only menswear (e.g. Jos. A. Bank, Pal Zileri, Brooks Brothers suits) are men's. Suits, blazers and tuxedo jackets go in Suits & Blazers. Handbags, belts, scarves and costume jewelry go in Accessories; gold, sterling, diamond or pearl jewelry goes in Fine Jewelry. Set "sure" to false when the text doesn't make the section clear.`;
 
 const Answer = z.object({
   items: z.array(z.object({

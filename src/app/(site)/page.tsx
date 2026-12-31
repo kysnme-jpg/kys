@@ -118,8 +118,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <h2 id="cc-shop-tiles" className="cc-h2 cc-center" style={{ marginBottom: 32 }}>Shop the boutique</h2>
           <div className="cc-tiles">
             {[
-              ["Women", "/shop?dept=women", content.categoryPhotos.women, "Suits · Dresses · Tops · Sweaters · Skirts · Pants · Evening · Coats", content.categoryFit.women],
-              ["Men", "/shop?dept=men", content.categoryPhotos.men, "Suits · Shirts · Pants · Sweaters · Coats & Jackets", content.categoryFit.men],
+              ["Women", "/shop?dept=women", content.categoryPhotos.women, "Suits & Blazers · Dresses · Tops · Sweaters · Skirts · Pants · Evening · Coats", content.categoryFit.women],
+              ["Men", "/shop?dept=men", content.categoryPhotos.men, "Suits & Blazers · Shirts · Pants · Sweaters · Coats & Jackets", content.categoryFit.men],
               ["Shoes, Boots & Accessories", "/shop?collection=accessories", content.categoryPhotos.accessories, "Handbags · Belts · Scarves · Jewelry · Fine jewelry", content.categoryFit.accessories],
             ].map(([name, href, photo, sub, fit]) => (
               <Link key={href as string} href={href as string} className={`cc-tile${fit && photo ? " cc-tile-whole" : ""}`}>
